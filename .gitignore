@@ -1,0 +1,13 @@
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Not project content
+install.cmd
+
+# Secrets and local data
+.env
+.env.*
+*.pem
+*.key
