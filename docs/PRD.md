@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Draft v0.2 for review |
+| **Status** | Draft v0.3 for review |
 | **Date** | 2026-12-20 |
 | **Owner** | Sujith Maruthingal |
 | **Audience** | Product, Engineering, Compliance, Finance, Operations |
@@ -40,6 +40,7 @@ The agent acts on its own only for small, reversible outcomes that favour the cu
 | Customers served | Domestic and micro-business |
 | Coverage | First contact to resolution |
 | Operating model | Human-in-the-loop; autonomy limited to small, reversible, customer-favourable outcomes |
+| Technology | TypeScript, running outside Salesforce; Groq-hosted LLMs; Salesforce Agentforce is not used |
 | Orchestration | LangGraph (graph workflow with saved state) with LangChain building blocks; see section 9 |
 
 ## 2. Problem
@@ -239,7 +240,7 @@ Each case runs as a LangGraph graph: a fixed set of steps joined by explicit rul
 - **One graph run per case**, keyed by case ID. State is saved after every step, so a case survives a restart and can wait for a person.
 - **Pause and resume:** the run stops at approval and final sign-off points and resumes when a person decides. A decision only counts if it matches the exact proposal.
 - **No free-form agent loops:** routing, tier limits, tool access and budgets are decided by code.
-- **LangChain building blocks:** model adapters (swap providers), structured output (a proposal must match its schema), prompt templates and MCP tool adapters for the connectors.
+- **LangChain building blocks:** model adapters (the project uses Groq-hosted models, and providers can still be swapped), structured output (a proposal must match its schema), prompt templates and MCP tool adapters for the connectors.
 - **Audit and control:** every step is audited and passes the guardrails and kill switches.
 - **Trace data stays in our control:** hosted tracing services are not used until Compliance approves them.
 - **Versions are pinned,** and each framework upgrade is tested against the evaluation set before release.
@@ -288,6 +289,7 @@ Guardrails sit at four points: input, action, proposal and output. Each one bloc
 | Out-of-date policy is used | Date-aware search, policy versioning, Compliance-only publishing |
 | Over-reliance on auto-approval | Small tier-1 limits, gradual rollout, reversal-rate monitoring |
 | Customer text manipulates the AI | Injection filter, tool allow-lists, limits enforced in code |
+| The model provider (Groq) processes or keeps case data outside agreed regions or terms | Confirm region, data processing agreement and retention before real data is sent; mask data before every call; synthetic data only until confirmed; hand off if the provider is unavailable |
 | Poor data in source systems | Missing or conflicting data triggers hand-off rather than a guess |
 
 ### Assumptions
@@ -303,6 +305,8 @@ Guardrails sit at four points: input, action, proposal and output. Each one bloc
 - [ ] Which CRM will production use?
 - [ ] What is the agreed definition of micro-business for scope checks?
 - [ ] How long must audit records and transcripts be kept?
+- [ ] Can Groq meet our UK or EU residency, data processing agreement, retention and no-training requirements? Until confirmed, only synthetic data is used.
+- [ ] Which embedding model and re-ranker will policy search use, if Groq does not offer them?
 - [ ] Is Welsh-language or accessible-format support needed for go-live?
 
 ## 12. Phased rollout
@@ -342,9 +346,9 @@ Salesforce holds every dispute as a Case, and the agent reads and updates it onl
 
 ### Why Developer Edition
 
-- It is a free, full-featured version of Enterprise Edition, with Agentforce and Data Cloud pre-enabled.
+- It is a free, full-featured version of Enterprise Edition. Agentforce and Data Cloud come with it but are not used in this project.
 - It is not a 30-day trial; the org stays as long as it is used (see limits below).
-- It supports both build options: the agent outside Salesforce (TypeScript and MCP), or inside it (Agentforce).
+- The agent runs outside Salesforce (TypeScript, LangGraph and MCP). Salesforce is the system of record for the case only; Salesforce Agentforce is not used.
 
 ### Objects and fields
 
@@ -412,7 +416,7 @@ The connector signs in as an integration user through a connected app, with a pe
 | --- | --- |
 | An org not logged into for 45 days is flagged inactive; logging in within 14 days reactivates it, after that it is permanently deleted | Create a connected app, which exempts the org from expiry, and keep all metadata in source control |
 | Free limits suit learning, not production volumes | Demo with a few dozen synthetic disputes |
-| Salesforce may limit use of the AI features | Keep the agent outside Salesforce, or keep Agentforce use light |
+| Salesforce may limit use of its AI features | Not affected: Agentforce is not used and the agent runs outside Salesforce |
 | Service Cloud Voice and Shield are likely not available (to confirm) | Load call transcripts through the API; use Field History Tracking |
 | Small data storage | Synthetic data only, kept light |
 
@@ -431,6 +435,7 @@ For production, the same design moves to the client's Service Cloud org; only th
 | Proposal hash | A fingerprint of a proposal; an approval only counts for that exact version |
 | Shadow mode | The agent runs alongside people without affecting customers |
 | Back-billing rule | Suppliers cannot bill for energy used more than 12 months ago if the delay was their fault |
+| Groq | The hosted service that runs the language models used by the agent |
 | LangGraph | A framework that runs a case as a graph of steps with saved state, so it can pause for a person and resume |
 | LangChain | A toolkit for connecting AI models, structured outputs, prompts and tools |
 | Deadlock letter | A final response telling the customer they can take the complaint to the Energy Ombudsman |
