@@ -12,6 +12,7 @@ Planning. The product requirements are drafted; no application code exists yet.
 | --- | --- |
 | [docs/PRD.md](docs/PRD.md) | Product requirements: scope, autonomy tiers, functional requirements, architecture, safety, rollout, Salesforce case management |
 | [docs/Billing-Dispute-Agent-PRD.docx](docs/Billing-Dispute-Agent-PRD.docx) | Word version of the plain-English reference PRD, for sharing and review |
+| [docs/Billing-Dispute-Agent-LLD.docx](docs/Billing-Dispute-Agent-LLD.docx) | Low level design: components, state machine, data model, connector contracts, calculation, approval engine, RAG, guardrails, testing and traceability |
 
 ## Repository layout
 
@@ -20,7 +21,8 @@ Planning. The product requirements are drafted; no application code exists yet.
 ├── README.md        Project overview
 ├── docs/
 │   ├── PRD.md       Product requirements document
-│   └── Billing-Dispute-Agent-PRD.docx   Word version of the plain-English PRD (17 sections)
+│   ├── Billing-Dispute-Agent-PRD.docx   Word version of the plain-English PRD (17 sections)
+│   └── Billing-Dispute-Agent-LLD.docx   Low level design derived from the PRD (20 sections)
 └── .gitignore
 ```
 
