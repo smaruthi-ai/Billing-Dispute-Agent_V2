@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Draft v0.1 for review |
+| **Status** | Draft v0.2 for review |
 | **Date** | 2026-12-20 |
 | **Owner** | Sujith Maruthingal |
 | **Audience** | Product, Engineering, Compliance, Finance, Operations |
@@ -40,6 +40,7 @@ The agent acts on its own only for small, reversible outcomes that favour the cu
 | Customers served | Domestic and micro-business |
 | Coverage | First contact to resolution |
 | Operating model | Human-in-the-loop; autonomy limited to small, reversible, customer-favourable outcomes |
+| Orchestration | LangGraph (graph workflow with saved state) with LangChain building blocks; see section 9 |
 
 ## 2. Problem
 
@@ -192,7 +193,7 @@ flowchart TB
     GR["Guardrails<br/>Input, action, proposal and output checks"]
     subgraph CORE["AI agent core"]
         direction LR
-        ORCH["Orchestrator"]
+        ORCH["Orchestrator<br/>(LangGraph)"]
         MODEL["AI model"]
         VER["Verifier"]
     end
@@ -231,6 +232,18 @@ flowchart TB
 - Actions are idempotent and rate-limited; each connector has its own kill switch and audit entry.
 - Sensitive data (such as full card or bank numbers) is masked.
 
+### Orchestration (LangGraph and LangChain)
+
+Each case runs as a LangGraph graph: a fixed set of steps joined by explicit rules. The AI model works inside a step; it does not choose the route, the tools or the limits.
+
+- **One graph run per case**, keyed by case ID. State is saved after every step, so a case survives a restart and can wait for a person.
+- **Pause and resume:** the run stops at approval and final sign-off points and resumes when a person decides. A decision only counts if it matches the exact proposal.
+- **No free-form agent loops:** routing, tier limits, tool access and budgets are decided by code.
+- **LangChain building blocks:** model adapters (swap providers), structured output (a proposal must match its schema), prompt templates and MCP tool adapters for the connectors.
+- **Audit and control:** every step is audited and passes the guardrails and kill switches.
+- **Trace data stays in our control:** hosted tracing services are not used until Compliance approves them.
+- **Versions are pinned,** and each framework upgrade is tested against the evaluation set before release.
+
 ### Policy lookup (RAG)
 
 The agent never answers policy from memory. It searches an approved library, selects the version in force on the case date, and cites the policy ID, version and exact passage. If no current policy is found, or two conflict, it hands off. Only Compliance can publish to the library, and the verifier checks each citation supports the proposal.
@@ -260,7 +273,7 @@ Guardrails sit at four points: input, action, proposal and output. Each one bloc
 - **Audit:** append-only log of every message, tool call, citation, calculation, proposal, approval and message sent, kept for the regulatory retention period.
 - **Privacy:** UK GDPR compliant; data minimised and masked; no customer data used to train models; UK/EU regions.
 - **Access:** role-based for reviewers; least-privilege service accounts for connectors.
-- **Swappable models:** the AI model sits behind one interface.
+- **Swappable models:** the AI model sits behind one interface (LangChain model adapters).
 - **Monitoring:** volumes, hand-off, approval and override rates, guardrail hits, cost, latency, with drift alerts.
 - **Kill switches:** whole agent, a single dispute type, auto-actions only, or any one connector.
 - **Safe releases:** prompt, policy, threshold and model changes tested on a fixed evaluation set, then rolled out gradually.
@@ -319,7 +332,7 @@ flowchart TB
     N --> R["Resolved"]
 ```
 
-*Figure 2: Dispute flow, 10 steps and 2 decisions. Only tier-1 fixes skip a person. Sensitive cases leave the flow at the first check, and a failed verifier check sends the case to a person too.*
+*Figure 2: Dispute flow, 10 steps and 2 decisions. Each step is a node in the LangGraph graph. Only tier-1 fixes skip a person. Sensitive cases leave the flow at the first check, and a failed verifier check sends the case to a person too.*
 
 A case also lands with a person when policy is missing or conflicting, the customer asks for a person, or the case has looped back more than twice.
 
@@ -418,4 +431,6 @@ For production, the same design moves to the client's Service Cloud org; only th
 | Proposal hash | A fingerprint of a proposal; an approval only counts for that exact version |
 | Shadow mode | The agent runs alongside people without affecting customers |
 | Back-billing rule | Suppliers cannot bill for energy used more than 12 months ago if the delay was their fault |
+| LangGraph | A framework that runs a case as a graph of steps with saved state, so it can pause for a person and resume |
+| LangChain | A toolkit for connecting AI models, structured outputs, prompts and tools |
 | Deadlock letter | A final response telling the customer they can take the complaint to the Energy Ombudsman |

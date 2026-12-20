@@ -22,7 +22,7 @@ Planning. The product requirements are drafted; no application code exists yet.
 ├── docs/
 │   ├── PRD.md       Product requirements document
 │   ├── Billing-Dispute-Agent-PRD.docx   Word version of the plain-English PRD (17 sections)
-│   └── Billing-Dispute-Agent-LLD.docx   Low level design derived from the PRD (20 sections)
+│   └── Billing-Dispute-Agent-LLD.docx   Low level design derived from the PRD (20 sections), orchestration on LangGraph
 └── .gitignore
 ```
 
