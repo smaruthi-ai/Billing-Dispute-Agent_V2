@@ -39,11 +39,13 @@ Planning. The product requirements are drafted; no application code exists yet.
 The deterministic core (calculation, approval tiers, proposal hash, state machine, audit chain) lives in `src/dispute_core` with tests in `tests/`. It uses no model, network or database.
 
 ```bash
-uv sync --extra dev          # installs exactly what uv.lock pins into .venv
+uv sync --extra dev --extra agent   # installs exactly what uv.lock pins into .venv
 uv run pytest
 ```
 
 Without uv: `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]" && .venv/bin/python -m pytest`.
+
+The agent (Step 3) is in `src/dispute_agent`; see `agent/README.md` for the offline demo and how to switch to Claude.
 
 The reviewer screen in `web/` is plain TypeScript built with Vite (no UI framework); see `web/README.md`. Its `package-lock.json` pins the npm packages.
 
