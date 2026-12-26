@@ -38,7 +38,7 @@ uv run alembic check                              # fails if the models and the 
 
 1. In Render: **New → Blueprint**, connect the `Billing-Dispute-Agent_V2` repository, and apply `render.yaml`.
 2. When asked for `DISPUTEDESK_TOKENS`, run `python3 scripts/make_dev_tokens.py` and paste the JSON value it prints. Keep the per-user tokens it prints somewhere private; they are not stored anywhere else.
-3. Wait for the deploy; the pre-deploy step runs `alembic upgrade head`. Then open `https://<service>.onrender.com/health`.
+3. Wait for the deploy; the start command runs `alembic upgrade head` first (the free plan has no pre-deploy step). Then open `https://<service>.onrender.com/health`.
 4. Use synthetic data only until UK/EU data handling is confirmed with Render and Anthropic.
 
 The free plan sleeps when idle and the free database expires after 30 days; both are fine for a demo.
