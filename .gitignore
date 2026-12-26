@@ -12,3 +12,9 @@ install.cmd
 !.env.example
 *.pem
 *.key
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/

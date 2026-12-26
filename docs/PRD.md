@@ -450,7 +450,7 @@ The prototype shows the intended screens and rules with synthetic data. Use the 
 - Editing a proposal changes its hash and recalls the approval.
 - Approvals queue, dashboard and a hash-chained audit log.
 
-It runs entirely in the browser and keeps its data in local browser storage. It is a design aid, not the application. Tier bands for back-billing and refunds are proposed (PRD section 7 gives only the thresholds), and are marked as such in the prototype.
+It runs entirely in the browser and keeps its data in local browser storage. It is a design aid, not the application. Back-billing reductions and refunds have no tier-2 band: up to their limit they are tier 1, above it tier 3 (as in the LLD configuration). Rejections are always tier 2 or higher.
 
 ### Build steps
 

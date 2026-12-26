@@ -63,7 +63,7 @@ label{display:block;margin:10px 0 3px;font-size:12.5px;color:var(--mute)} input,
   </select>
   <button id="reset">Reset demo data</button>
 </header>
-<div class="banner">Clickable prototype. All customers, bills and policies are synthetic. The “agent” is simulated in the browser; nothing is sent anywhere. Approval limits are the PRD values (section 7); tier bands marked * are proposed.</div>
+<div class="banner">Clickable prototype. All customers, bills and policies are synthetic. The “agent” is simulated in the browser; nothing is sent anywhere. Approval limits are the PRD values (section 7).</div>
 <div class="wrap">
   <nav id="nav"></nav>
   <main id="main"></main>
@@ -97,11 +97,12 @@ let S, view={page:"queue",filter:"all",id:null,tab:"overview"};
 /* ---------- business rules (PRD section 7; * = proposed band) ---------- */
 function tierOf(p){
   const a=p.amount;
-  if(p.action==="Reject dispute"||p.exception) return 3;
+  if(p.action==="Reject dispute") return 2;   // a person always decides
+  if(p.exception) return 3;
   if(p.action==="Bill adjustment") return a<=100?1:a<=1000?2:3;
   if(p.action==="Goodwill") return a<=30?1:a<=150?2:3;
-  if(p.action==="Back-billing") return a<=500?2:3;   // * tier-2 band proposed
-  if(p.action==="Refund") return a<=250?2:3;          // * tier-2 band proposed
+  if(p.action==="Back-billing") return a<=500?1:3;   // no tier-2 band (LLD config)
+  if(p.action==="Refund") return a<=250?1:3;          // no tier-2 band (LLD config)
   return 3;
 }
 const pence=n=>Math.round(n*100);
@@ -175,7 +176,7 @@ async function agentStep(c){
   }else if(c.status==="Proposed"){
     const t=tierOf(c.proposal);
     if(t===1&&c.proposal.action!=="Reject dispute"){c.proposal.approval="auto";c.status="Approved";note(c,"Agent",`Tier 1: within the agent's own limit (${gbp(c.proposal.amount)}), customer-favourable and reversible. Applied without approval. A person still signs off the final response.`);}
-    else{c.proposal.approval="pending";c.status="Awaiting Approval";note(c,"Agent",`Tier ${t}: submitted for approval to ${t===3?"Team Leader Approvals":"an advisor"}. Bound to proposal hash ${c.proposal.hash.slice(0,12)}.`);}
+    else{c.proposal.approval="pending";c.status="Awaiting Approval";note(c,"Agent",`Tier ${t}: submitted for approval to ${t===3?"Team Leader Approvals":"an advisor or team leader"}. Bound to proposal hash ${c.proposal.hash.slice(0,12)}.`);}
   }
   await log(c,"Agent","status",c.status);render();
 }

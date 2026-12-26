@@ -33,3 +33,15 @@ Planning. The product requirements are drafted; no application code exists yet.
 - Decisions and thresholds that are still open are listed in section 11 of the PRD. Update the PRD, not chat history, when they are settled.
 - Keep customer data and credentials out of the repo; `.gitignore` covers common secret files.
 - **Anthropic API key:** copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` there. Set a monthly spend limit in the Anthropic Console first. `.env` is git-ignored and must never be committed, pasted into chat or issues, or placed in the DisputeDesk application code. Only the agent service uses the key; the CRM never needs it. On Render the key is set as a secret environment variable in the service settings, not in a file or the repo.
+
+## Development
+
+The deterministic core (calculation, approval tiers, proposal hash, state machine, audit chain) lives in `src/dispute_core` with tests in `tests/`. It uses no model, network or database.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/python -m pytest
+```
+
+Approval limits are in `config/limits.yaml` (PRD starting values, pending Finance and Compliance sign-off). `agent/`, `crm/` and `web/` are placeholders for the next build steps.

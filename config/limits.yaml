@@ -1,0 +1,9 @@
+# Approval limits in pence. Starting values from the PRD; to be signed off by Finance and Compliance.
+# null = no band (anything above tier1 goes to tier 3 / exception).
+limits:
+  bill_adjustment:        { tier1: 10000, tier2: 100000 }
+  back_billing_reduction: { tier1: 50000, tier2: null }
+  goodwill_credit:        { tier1: 3000,  tier2: 15000 }
+  refund:                 { tier1: 25000, tier2: null }
+always_person: [reject_dispute, final_response]
+back_billing: { limit_months: 12 }
