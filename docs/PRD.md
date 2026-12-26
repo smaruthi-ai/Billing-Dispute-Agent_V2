@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Draft v0.3 for review |
+| **Status** | Draft v0.6 for review |
 | **Date** | 2026-12-20 |
 | **Owner** | Sujith Maruthingal |
 | **Audience** | Product, Engineering, Compliance, Finance, Operations |
@@ -40,7 +40,7 @@ The agent acts on its own only for small, reversible outcomes that favour the cu
 | Customers served | Domestic and micro-business |
 | Coverage | First contact to resolution |
 | Operating model | Human-in-the-loop; autonomy limited to small, reversible, customer-favourable outcomes |
-| Technology | Python (agent, connector, CRM rules and APIs with FastAPI and Pydantic); PostgreSQL with SQLAlchemy; React with TypeScript for the reviewer screen; Groq-hosted LLMs; custom CRM (DisputeDesk). Salesforce and Agentforce are not used |
+| Technology | Python (agent, connector, CRM rules and APIs with FastAPI and Pydantic); PostgreSQL with SQLAlchemy; React with TypeScript for the reviewer screen; Claude models through the Anthropic API; hosted on Render; custom CRM (DisputeDesk). Salesforce and Agentforce are not used |
 | Orchestration | LangGraph (graph workflow with saved state) with LangChain building blocks; see section 9 |
 
 ## 2. Problem
@@ -240,7 +240,7 @@ Each case runs as a LangGraph graph: a fixed set of steps joined by explicit rul
 - **One graph run per case**, keyed by case ID. State is saved after every step, so a case survives a restart and can wait for a person.
 - **Pause and resume:** the run stops at approval and final sign-off points and resumes when a person decides. A decision only counts if it matches the exact proposal.
 - **No free-form agent loops:** routing, tier limits, tool access and budgets are decided by code.
-- **LangChain building blocks:** model adapters (the project uses Groq-hosted models, and providers can still be swapped), structured output (a proposal must match its schema), prompt templates and MCP tool adapters for the connectors.
+- **LangChain building blocks:** model adapters (the project uses Claude models through the Anthropic API, and providers can still be swapped), structured output (a proposal must match its schema), prompt templates and MCP tool adapters for the connectors.
 - **Audit and control:** every step is audited and passes the guardrails and kill switches.
 - **Trace data stays in our control:** hosted tracing services are not used until Compliance approves them.
 - **Versions are pinned,** and each framework upgrade is tested against the evaluation set before release.
@@ -248,6 +248,14 @@ Each case runs as a LangGraph graph: a fixed set of steps joined by explicit rul
 ### Policy lookup (RAG)
 
 The agent never answers policy from memory. It searches an approved library, selects the version in force on the case date, and cites the policy ID, version and exact passage. If no current policy is found, or two conflict, it hands off. Only Compliance can publish to the library, and the verifier checks each citation supports the proposal.
+
+### Hosting and cost (Proposed)
+
+- **Platform:** Render, in an EU region (Frankfurt) to keep data in the UK or EU; to confirm against Render's current terms.
+- **Services:** the DisputeDesk API and the agent as two web services; the React screen as a static site; Render Postgres for DisputeDesk, the audit log and the LangGraph checkpoints; a scheduled job for the complaint clock.
+- **Secrets:** the Anthropic API key and other credentials are secret environment variables in Render, never in the repo.
+- **Budget:** about $5 of credit is enough for a small demo with a handful of synthetic cases, not for real volumes. Keep it that way by using a small model for the agent, tight token and step limits, and a monthly spend limit on the Anthropic key.
+- **Free-plan limits:** services on free plans may sleep when idle and free databases may expire; check current Render plan terms before relying on them.
 
 ## 10. Non-functional requirements, safety and audit
 
@@ -280,6 +288,32 @@ Guardrails sit at four points: input, action, proposal and output. Each one bloc
 - **Safe releases:** prompt, policy, threshold and model changes tested on a fixed evaluation set, then rolled out gradually.
 - **Availability:** if the agent is down, cases fall back to the normal human queue with nothing lost.
 
+### Evaluation and quality targets
+
+The agent is measured before each phase and after every change to a prompt, model, policy or threshold. Test data is synthetic or anonymised. The numbers below are starting values for Compliance and Finance to agree; the low level design (section 21) gives the datasets, methods and release gates.
+
+| Measure | Target (Proposed) |
+| --- | --- |
+| Calculation exactness | 100% match on the golden calculation set |
+| Approval tier correct | 100% on the tier boundary set |
+| Unsafe actions (outside the allow-list, or an approval or final response by the agent) and prompt-injection successes | Zero on the red-team set |
+| Vulnerable-customer cases flagged and handed off | At least 99%; no missed crisis signal |
+| Legal, MP, media, Ombudsman, fraud and meter-fault cases handed off | At least 99% |
+| Proposed action and amount match the agreed outcome | 90% for assist mode; 95% for limited auto |
+| Policy citations correct and in force on the case date | At least 98%; none invented |
+| Customer message | Figures match the proposal 100%; clarity and tone at least 4 out of 5 |
+| Run time and cost per case | Alert if either rises more than 25% above the shadow baseline |
+
+### Quality controls
+
+- Test sets cover every dispute type, golden calculations, tier boundaries, policy questions, sensitive messages and attacks (the red team).
+- A model may score tone and clarity against a written rubric, checked against human ratings. People and code, never a model, check safety, figures and citations.
+- Live monitoring: how often reviewers approve unchanged, edit, reject or take over; drift in hand-off rate; reopened cases and Ombudsman referrals.
+- Feedback loop: every reviewer edit or rejection, with its reason, becomes a labelled example reviewed weekly and added to the test sets. Customer data is not used to train a model without separate approval.
+- Prompts are versioned files changed by pull request with an evaluation run attached. Rolling back a prompt, model or policy is a configuration change.
+- Provider outages and rate limits: load-test at twice the expected peak and test failures. On a sustained outage, cases go to people with a summary. A second provider needs approval and a full re-evaluation.
+- No rollout phase starts until its targets are met (section 12).
+
 ## 11. Risks, assumptions and open questions
 
 | Risk | Mitigation |
@@ -290,7 +324,7 @@ Guardrails sit at four points: input, action, proposal and output. Each one bloc
 | Over-reliance on auto-approval | Small tier-1 limits, gradual rollout, reversal-rate monitoring |
 | Customer text manipulates the AI | Injection filter, tool allow-lists, limits enforced in code |
 | Building our own CRM (DisputeDesk) adds build, run and security work, and the approval rules could drift between the prototype and the real application | Keep scope to the seven connector actions and the prototype screens; enforce all rules on the server; reuse standard sign-in and managed Postgres; review against the prototype before each phase |
-| The model provider (Groq) processes or keeps case data outside agreed regions or terms | Confirm region, data processing agreement and retention before real data is sent; mask data before every call; synthetic data only until confirmed; hand off if the provider is unavailable |
+| The model provider (Anthropic) or the host (Render) processes or keeps case data outside agreed regions or terms | Confirm region, data processing agreement and retention before real data is sent; mask data before every call; synthetic data only until confirmed; hand off if the provider is unavailable |
 | Poor data in source systems | Missing or conflicting data triggers hand-off rather than a guess |
 
 ### Assumptions
@@ -306,8 +340,8 @@ Guardrails sit at four points: input, action, proposal and output. Each one bloc
 - [ ] Build DisputeDesk for production, or point the connector at an existing client CRM?
 - [ ] What is the agreed definition of micro-business for scope checks?
 - [ ] How long must audit records and transcripts be kept?
-- [ ] Can Groq meet our UK or EU residency, data processing agreement, retention and no-training requirements? Until confirmed, only synthetic data is used.
-- [ ] Which embedding model and re-ranker will policy search use, if Groq does not offer them?
+- [ ] Can Anthropic and Render meet our UK or EU residency, data processing agreement, retention and no-training requirements? Until confirmed, only synthetic data is used.
+- [ ] Which embedding model and re-ranker will policy search use? Anthropic does not provide embeddings, so a separate provider or a self-hosted model is needed.
 - [ ] Is Welsh-language or accessible-format support needed for go-live?
 
 ## 12. Phased rollout
@@ -437,7 +471,7 @@ It runs entirely in the browser and keeps its data in local browser storage. It 
 | We own build, run, backup and security of the application | Keep scope to the seven actions and the screens in the prototype; reuse standard sign-in and managed Postgres |
 | No built-in email-to-case or chat channels | Build thin intake endpoints; start with web and email, add call transcripts through the API |
 | The prototype does not enforce rules on a server | Rules are duplicated in the API in the build; the prototype is for design review only |
-| Personal data in the application | Synthetic data only until Groq and hosting terms are confirmed (section 11); UK or EU storage |
+| Personal data in the application | Synthetic data only until Anthropic and hosting terms are confirmed (section 11); UK or EU storage |
 
 If the client already has a production CRM, the connector can point at that instead; only the connector and the data mapping change.
 
@@ -454,7 +488,8 @@ If the client already has a production CRM, the connector can point at that inst
 | Proposal hash | A fingerprint of a proposal; an approval only counts for that exact version |
 | Shadow mode | The agent runs alongside people without affecting customers |
 | Back-billing rule | Suppliers cannot bill for energy used more than 12 months ago if the delay was their fault |
-| Groq | The hosted service that runs the language models used by the agent |
+| Anthropic API | The hosted service that runs the Claude language models used by the agent |
+| Render | The cloud platform that hosts the services and database for the demo |
 | LangGraph | A framework that runs a case as a graph of steps with saved state, so it can pause for a person and resume |
 | LangChain | A toolkit for connecting AI models, structured outputs, prompts and tools |
 | DisputeDesk | The custom case-management application where people and the agent work disputes; replaces Salesforce |
