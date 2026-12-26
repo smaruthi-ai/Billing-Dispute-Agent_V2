@@ -54,3 +54,14 @@ The same blueprint also creates `disputedesk-agent`. After the API is live:
 2. Leave `AGENT_MODEL=stub` and `ANTHROPIC_API_KEY` empty first. Stub is free.
 3. Test: `curl -X POST https://<agent>.onrender.com/messages -H "Authorization: Bearer <AGENT_INBOUND_TOKEN>" -H "content-type: application/json" -d '{"message_id":"T1","customer_ref":"CUST-1001","text":"billed on an estimate, my meter read is lower"}'`
 4. To use Claude: set a spend limit in the Anthropic Console, add `ANTHROPIC_API_KEY` as a secret in Render, and change `AGENT_MODEL` to `claude`.
+
+## Docker
+
+One `Dockerfile` builds an image used by both services (the API by default, the agent with a different command).
+
+```bash
+docker compose up -d postgres                 # database only
+docker compose --profile app up --build      # database + API (127.0.0.1:8000) + agent (127.0.0.1:8001)
+```
+
+Put `DISPUTEDESK_TOKENS`, `DISPUTEDESK_AGENT_TOKEN` (the `agent-svc` token) and `AGENT_INBOUND_TOKEN` in your git-ignored `.env` first; compose stops with a clear message if one is missing. The image contains no secrets.

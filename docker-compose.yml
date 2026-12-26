@@ -1,5 +1,7 @@
-# Local development database only. The password is for localhost and is not a secret.
-# Start: docker compose up -d      Stop: docker compose down
+# Local development. The database password is for localhost only and is not a secret.
+#   Database only:        docker compose up -d postgres
+#   Whole app (API+agent): docker compose --profile app up --build
+# The app profile reads secrets from your git-ignored .env (see .env.example); nothing secret is in this file.
 services:
   postgres:
     image: postgres:16
@@ -9,5 +11,36 @@ services:
       POSTGRES_DB: disputedesk
     ports: ["127.0.0.1:5432:5432"]
     volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U disputedesk"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    profiles: ["app"]
+    build: .
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgresql+psycopg://disputedesk:disputedesk-local@postgres:5432/disputedesk
+      DISPUTEDESK_TOKENS: ${DISPUTEDESK_TOKENS:?set DISPUTEDESK_TOKENS in .env (python3 scripts/make_dev_tokens.py)}
+    ports: ["127.0.0.1:8000:8000"]
+
+  agent:
+    profiles: ["app"]
+    build: .
+    command: ["uvicorn", "dispute_agent.service:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on: [api]
+    environment:
+      DISPUTEDESK_API_URL: http://api:8000
+      DISPUTEDESK_AGENT_TOKEN: ${DISPUTEDESK_AGENT_TOKEN:?set DISPUTEDESK_AGENT_TOKEN in .env (the agent-svc token)}
+      AGENT_INBOUND_TOKEN: ${AGENT_INBOUND_TOKEN:?set AGENT_INBOUND_TOKEN in .env (any 16+ character secret)}
+      AGENT_MODEL: ${AGENT_MODEL:-stub}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_AGENT_MODEL: ${ANTHROPIC_AGENT_MODEL:-claude-haiku-5-5}
+      ANTHROPIC_VERIFIER_MODEL: ${ANTHROPIC_VERIFIER_MODEL:-claude-sonnet-5-5}
+    ports: ["127.0.0.1:8001:8000"]
+
 volumes:
   pgdata:
