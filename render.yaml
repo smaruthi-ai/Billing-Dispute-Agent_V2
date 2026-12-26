@@ -1,5 +1,5 @@
 # Render blueprint for the DisputeDesk API and its database (Step 2).
-# The agent (Step 3) and the reviewer screen (web/) are added when they have something to deploy.
+# The reviewer screen (web/) is added when it has something to deploy.
 # Secrets are never written here: values marked `sync: false` are entered in the Render dashboard.
 databases:
   - name: disputedesk-db
@@ -28,3 +28,28 @@ services:
           property: connectionString
       - key: DISPUTEDESK_TOKENS
         sync: false       # JSON from scripts/make_dev_tokens.py; paste in the dashboard, never commit
+  - type: web
+    name: disputedesk-agent
+    runtime: python
+    region: frankfurt
+    plan: free
+    buildCommand: pip install -e ".[agent]"
+    startCommand: uvicorn dispute_agent.service:app_factory --factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: AGENT_MODEL
+        value: stub           # change to "claude" only after setting an Anthropic spend limit and adding the key
+      - key: DISPUTEDESK_API_URL
+        sync: false           # e.g. https://disputedesk-api.onrender.com (no trailing slash)
+      - key: DISPUTEDESK_AGENT_TOKEN
+        sync: false           # the agent-svc token from make_dev_tokens.py
+      - key: AGENT_INBOUND_TOKEN
+        sync: false           # a long random secret callers must send as a Bearer token
+      - key: ANTHROPIC_API_KEY
+        sync: false           # leave empty while AGENT_MODEL is stub; secret, never committed
+      - key: ANTHROPIC_AGENT_MODEL
+        value: claude-haiku-5-5
+      - key: ANTHROPIC_VERIFIER_MODEL
+        value: claude-sonnet-5-5

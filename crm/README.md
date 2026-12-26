@@ -42,3 +42,15 @@ uv run alembic check                              # fails if the models and the 
 4. Use synthetic data only until UK/EU data handling is confirmed with Render and Anthropic.
 
 The free plan sleeps when idle and the free database expires after 30 days; both are fine for a demo.
+
+## Deploy the agent service to Render
+
+The same blueprint also creates `disputedesk-agent`. After the API is live:
+
+1. In Render, open `disputedesk-agent` → **Environment** and fill in:
+   - `DISPUTEDESK_API_URL`: the API's URL, for example `https://disputedesk-api.onrender.com` (no trailing slash).
+   - `DISPUTEDESK_AGENT_TOKEN`: the `agent-svc` token from `make_dev_tokens.py` (the key whose user is `agent-svc` in the API's `DISPUTEDESK_TOKENS`).
+   - `AGENT_INBOUND_TOKEN`: a new random secret of at least 16 characters, for example `python3 -c "import secrets;print(secrets.token_urlsafe(32))"`. Callers send it as a Bearer token.
+2. Leave `AGENT_MODEL=stub` and `ANTHROPIC_API_KEY` empty first. Stub is free.
+3. Test: `curl -X POST https://<agent>.onrender.com/messages -H "Authorization: Bearer <AGENT_INBOUND_TOKEN>" -H "content-type: application/json" -d '{"message_id":"T1","customer_ref":"CUST-1001","text":"billed on an estimate, my meter read is lower"}'`
+4. To use Claude: set a spend limit in the Anthropic Console, add `ANTHROPIC_API_KEY` as a secret in Render, and change `AGENT_MODEL` to `claude`.
