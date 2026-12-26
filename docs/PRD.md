@@ -40,7 +40,7 @@ The agent acts on its own only for small, reversible outcomes that favour the cu
 | Customers served | Domestic and micro-business |
 | Coverage | First contact to resolution |
 | Operating model | Human-in-the-loop; autonomy limited to small, reversible, customer-favourable outcomes |
-| Technology | TypeScript; Groq-hosted LLMs; custom CRM (DisputeDesk). Salesforce and Agentforce are not used |
+| Technology | Python (agent, connector, CRM rules and APIs with FastAPI and Pydantic); PostgreSQL with SQLAlchemy; React with TypeScript for the reviewer screen; Groq-hosted LLMs; custom CRM (DisputeDesk). Salesforce and Agentforce are not used |
 | Orchestration | LangGraph (graph workflow with saved state) with LangChain building blocks; see section 9 |
 
 ## 2. Problem
@@ -347,10 +347,10 @@ Salesforce is not used. Every dispute is a case in **DisputeDesk**, a custom cas
 
 ### Why a custom application
 
-- The agent, the approval rules and the case record are tightly linked (approval tiers, proposal hash, complaint clock). Owning the application lets those rules live in one place and in our own TypeScript code.
+- The agent, the approval rules and the case record are tightly linked (approval tiers, proposal hash, complaint clock). Owning the application lets those rules live in one place and in our own Python code.
 - No licence, org-expiry or third-party AI-feature limits. Nothing in the design depends on a CRM vendor.
 - Trade-off: we now build and run the application, including sign-in, access control, backups and accessibility. Section 11 records this as a risk.
-- Proposed stack, to confirm in the LLD: TypeScript throughout, a REST API, a web front end and Postgres (the same database family as the LangGraph checkpointer, kept in a separate schema).
+- Proposed stack, to confirm in the LLD: Python throughout the back end (FastAPI, Pydantic, SQLAlchemy), PostgreSQL (the same database family as the LangGraph checkpointer, kept in a separate schema), and a React front end in TypeScript.
 
 ### Objects and fields
 
