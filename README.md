@@ -39,9 +39,12 @@ Planning. The product requirements are drafted; no application code exists yet.
 The deterministic core (calculation, approval tiers, proposal hash, state machine, audit chain) lives in `src/dispute_core` with tests in `tests/`. It uses no model, network or database.
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -e ".[dev]"
-.venv/bin/python -m pytest
+uv sync --extra dev          # installs exactly what uv.lock pins into .venv
+uv run pytest
 ```
 
-Approval limits are in `config/limits.yaml` (PRD starting values, pending Finance and Compliance sign-off). `agent/`, `crm/` and `web/` are placeholders for the next build steps.
+Without uv: `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]" && .venv/bin/python -m pytest`.
+
+The reviewer screen in `web/` is plain TypeScript built with Vite (no UI framework); see `web/README.md`. Its `package-lock.json` pins the npm packages.
+
+Approval limits are in `config/limits.yaml` (PRD starting values, pending Finance and Compliance sign-off). `agent/` and `crm/` are placeholders for the next build steps; `web/` holds an empty Vite and TypeScript project.

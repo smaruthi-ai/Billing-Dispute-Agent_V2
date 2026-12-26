@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Draft v0.6 for review |
+| **Status** | Draft v0.7 for review |
 | **Date** | 2026-12-20 |
 | **Owner** | Sujith Maruthingal |
 | **Audience** | Product, Engineering, Compliance, Finance, Operations |
@@ -40,7 +40,7 @@ The agent acts on its own only for small, reversible outcomes that favour the cu
 | Customers served | Domestic and micro-business |
 | Coverage | First contact to resolution |
 | Operating model | Human-in-the-loop; autonomy limited to small, reversible, customer-favourable outcomes |
-| Technology | Python (agent, connector, CRM rules and APIs with FastAPI and Pydantic); PostgreSQL with SQLAlchemy; React with TypeScript for the reviewer screen; Claude models through the Anthropic API; hosted on Render; custom CRM (DisputeDesk). Salesforce and Agentforce are not used |
+| Technology | Python (agent, connector, CRM rules and APIs with FastAPI and Pydantic); PostgreSQL with SQLAlchemy; plain TypeScript with Vite (no UI framework) for the reviewer screen; Claude models through the Anthropic API; hosted on Render; custom CRM (DisputeDesk). Salesforce and Agentforce are not used |
 | Orchestration | LangGraph (graph workflow with saved state) with LangChain building blocks; see section 9 |
 
 ## 2. Problem
@@ -252,7 +252,7 @@ The agent never answers policy from memory. It searches an approved library, sel
 ### Hosting and cost (Proposed)
 
 - **Platform:** Render, in an EU region (Frankfurt) to keep data in the UK or EU; to confirm against Render's current terms.
-- **Services:** the DisputeDesk API and the agent as two web services; the React screen as a static site; Render Postgres for DisputeDesk, the audit log and the LangGraph checkpoints; a scheduled job for the complaint clock.
+- **Services:** the DisputeDesk API and the agent as two web services; the TypeScript screen as a static site; Render Postgres for DisputeDesk, the audit log and the LangGraph checkpoints; a scheduled job for the complaint clock.
 - **Secrets:** the Anthropic API key and other credentials are secret environment variables in Render, never in the repo.
 - **Budget:** about $5 of credit is enough for a small demo with a handful of synthetic cases, not for real volumes. Keep it that way by using a small model for the agent, tight token and step limits, and a monthly spend limit on the Anthropic key.
 - **Free-plan limits:** services on free plans may sleep when idle and free databases may expire; check current Render plan terms before relying on them.
@@ -384,7 +384,7 @@ Salesforce is not used. Every dispute is a case in **DisputeDesk**, a custom cas
 - The agent, the approval rules and the case record are tightly linked (approval tiers, proposal hash, complaint clock). Owning the application lets those rules live in one place and in our own Python code.
 - No licence, org-expiry or third-party AI-feature limits. Nothing in the design depends on a CRM vendor.
 - Trade-off: we now build and run the application, including sign-in, access control, backups and accessibility. Section 11 records this as a risk.
-- Proposed stack, to confirm in the LLD: Python throughout the back end (FastAPI, Pydantic, SQLAlchemy), PostgreSQL (the same database family as the LangGraph checkpointer, kept in a separate schema), and a React front end in TypeScript.
+- Proposed stack, to confirm in the LLD: Python throughout the back end (FastAPI, Pydantic, SQLAlchemy), PostgreSQL (the same database family as the LangGraph checkpointer, kept in a separate schema), and a plain TypeScript front end built with Vite (no UI framework).
 
 ### Objects and fields
 
