@@ -14,6 +14,7 @@ services:
     runtime: python
     region: frankfurt
     plan: free
+    autoDeployTrigger: checksPass   # deploy only after the GitHub CI checks pass
     buildCommand: pip install -e .     # editable: the rules file config/limits.yaml is read from the repo checkout
     # Migrations run at start-up because the free plan does not support preDeployCommand.
     # On a paid plan, move `alembic upgrade head` back to preDeployCommand.
@@ -33,6 +34,7 @@ services:
     runtime: python
     region: frankfurt
     plan: free
+    autoDeployTrigger: checksPass   # deploy only after the GitHub CI checks pass
     buildCommand: pip install -e ".[agent]"
     startCommand: uvicorn dispute_agent.service:app_factory --factory --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
