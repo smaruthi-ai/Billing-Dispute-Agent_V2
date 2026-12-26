@@ -9,5 +9,6 @@ install.cmd
 # Secrets and local data
 .env
 .env.*
+!.env.example
 *.pem
 *.key

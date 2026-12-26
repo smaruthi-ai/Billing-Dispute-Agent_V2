@@ -10,7 +10,8 @@ Planning. The product requirements are drafted; no application code exists yet.
 
 | Document | Description |
 | --- | --- |
-| [docs/PRD.md](docs/PRD.md) | Product requirements: scope, autonomy tiers, functional requirements, architecture, safety, rollout, Salesforce case management |
+| [prototype/crm/index.html](prototype/crm/index.html) | Clickable DisputeDesk CRM prototype (open in a browser; synthetic data) |
+| [docs/PRD.md](docs/PRD.md) | Product requirements: scope, autonomy tiers, functional requirements, architecture, safety, rollout, DisputeDesk custom CRM |
 | [docs/Billing-Dispute-Agent-PRD.docx](docs/Billing-Dispute-Agent-PRD.docx) | Word version of the plain-English reference PRD, for sharing and review |
 | [docs/Billing-Dispute-Agent-LLD.docx](docs/Billing-Dispute-Agent-LLD.docx) | Low level design: components, state machine, data model, connector contracts, calculation, approval engine, RAG, guardrails, testing and traceability |
 
@@ -31,3 +32,4 @@ Planning. The product requirements are drafted; no application code exists yet.
 - Documents are Markdown; diagrams use [Mermaid](https://mermaid.js.org/) so they diff cleanly and render on GitHub and in VS Code.
 - Decisions and thresholds that are still open are listed in section 11 of the PRD. Update the PRD, not chat history, when they are settled.
 - Keep customer data and credentials out of the repo; `.gitignore` covers common secret files.
+- **Groq API key:** copy `.env.example` to `.env` and set `GROQ_API_KEY` there. `.env` is git-ignored and must never be committed, pasted into chat or issues, or placed in the DisputeDesk application code. Only the agent service uses the key; the CRM never needs it. In shared environments the key lives in the secret manager, not a file.

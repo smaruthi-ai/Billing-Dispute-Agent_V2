@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DisputeDesk – Billing Dispute CRM (clickable prototype)</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17212b;--mute:#5d6b79;--line:#dde3e9;--brand:#0b5cad;--brand2:#e8f1fb;--ok:#1a7f4b;--warn:#b26a00;--bad:#b3261e;--r:8px}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;align-items:center;gap:16px;padding:10px 20px;background:#0f2a43;color:#fff;position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0;font-weight:600}
+header .sp{flex:1}
+header select,header button{font:inherit;border-radius:6px;border:1px solid #38546f;background:#17385a;color:#fff;padding:5px 9px;cursor:pointer}
+.banner{background:#fff7e0;border-bottom:1px solid #f0dca0;color:#6b5200;padding:6px 20px;font-size:12.5px}
+.wrap{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 85px)}
+nav{background:#fff;border-right:1px solid var(--line);padding:14px 10px}
+nav a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:6px;color:var(--ink);text-decoration:none;cursor:pointer;margin-bottom:2px}
+nav a:hover{background:var(--brand2)} nav a.on{background:var(--brand2);color:var(--brand);font-weight:600}
+nav h4{margin:14px 10px 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+nav .n{background:var(--line);border-radius:10px;padding:0 7px;font-size:12px}
+main{padding:20px 24px;max-width:1200px}
+h2{margin:0 0 14px;font-size:20px} h3{margin:0 0 8px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse} th{font-size:12px;text-align:left;color:var(--mute);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid #eef1f4;vertical-align:top} tr.row{cursor:pointer} tr.row:hover td{background:#f7fafd}
+.chip{display:inline-block;border-radius:10px;padding:1px 9px;font-size:12px;background:#eceff2;color:#333;white-space:nowrap}
+.chip.New{background:#e8eef5}.chip.Verified,.chip.Evidence{background:#e3f0ff;color:#0b4a8f}.chip.Proposed{background:#efe7ff;color:#5a2ea6}
+.chip.Awaiting{background:#fff0d6;color:#8a5200}.chip.Approved,.chip.Notified,.chip.Resolved{background:#dff3e8;color:#145c37}.chip.Handed{background:#fde4e2;color:#8c1d16}
+.t1{background:#dff3e8;color:#145c37}.t2{background:#fff0d6;color:#8a5200}.t3{background:#fde4e2;color:#8c1d16}
+.vuln{background:#fde4e2;color:#8c1d16;font-weight:600}
+button.b{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px;cursor:pointer}
+button.b:hover{background:#f3f6f9} button.p{background:var(--brand);color:#fff;border-color:var(--brand)} button.p:hover{background:#094c91}
+button.g{background:var(--ok);color:#fff;border-color:var(--ok)} button.d{background:var(--bad);color:#fff;border-color:var(--bad)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.steps{display:flex;gap:4px;margin:6px 0 14px;flex-wrap:wrap}
+.step{flex:1;min-width:92px;text-align:center;padding:6px 4px;font-size:12px;border-radius:6px;background:#eef1f4;color:var(--mute)}
+.step.done{background:#dff3e8;color:#145c37}.step.cur{background:var(--brand);color:#fff;font-weight:600}.step.ho{background:#fde4e2;color:#8c1d16;font-weight:600}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs a{padding:8px 14px;cursor:pointer;border-bottom:2px solid transparent;color:var(--mute)} .tabs a.on{color:var(--brand);border-color:var(--brand);font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px} .kv{display:grid;grid-template-columns:150px 1fr;gap:5px 10px} .kv b{color:var(--mute);font-weight:500}
+.feed{border-left:2px solid var(--line);margin-left:6px;padding-left:14px}.feed .it{margin-bottom:12px;position:relative}.feed .it:before{content:"";position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--brand)}
+.feed .it.person:before{background:var(--ok)}.feed small{color:var(--mute)}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.bar{height:10px;border-radius:6px;background:#eef1f4;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.msg{background:#f7fafd;border:1px dashed #b7cde4;padding:12px;border-radius:6px;white-space:pre-wrap}
+.note{color:var(--mute);font-size:12.5px}
+dialog{border:none;border-radius:10px;padding:20px;width:480px;box-shadow:0 10px 40px rgba(0,0,0,.3)} dialog::backdrop{background:rgba(0,0,0,.35)}
+label{display:block;margin:10px 0 3px;font-size:12.5px;color:var(--mute)} input,select,textarea{width:100%;font:inherit;padding:7px;border:1px solid var(--line);border-radius:6px}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px} .toast{position:fixed;bottom:18px;right:18px;background:#17212b;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:20;max-width:380px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px}.kpi b{font-size:22px;display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>DisputeDesk</h1><span style="opacity:.7">Billing Dispute CRM</span><span class="sp"></span>
+  <label style="margin:0;color:#cfe0f1">Signed in as</label>
+  <select id="role" title="Switch role to see what each person can do">
+    <option value="advisor">Advisor – Priya (tier 1–2)</option>
+    <option value="lead">Team leader – Marcus (tier 1–3)</option>
+    <option value="specialist">Complaints specialist – Aisha</option>
+    <option value="vulnerable">Vulnerable-customer team – Tom</option>
+  </select>
+  <button id="reset">Reset demo data</button>
+</header>
+<div class="banner">Clickable prototype. All customers, bills and policies are synthetic. The “agent” is simulated in the browser; nothing is sent anywhere. Approval limits are the PRD values (section 7); tier bands marked * are proposed.</div>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+
+<dialog id="dlgNew"><h3>New billing dispute</h3>
+  <label>Customer name</label><input id="nName" value="Sam Okoye">
+  <label>Dispute type</label><select id="nType"><option>Bill adjustment</option><option>Back-billing</option><option>Goodwill</option><option>Refund</option><option>Reject dispute</option></select>
+  <label>Disputed amount (£)</label><input id="nAmt" type="number" value="85">
+  <label>Channel</label><select id="nChan"><option>Web chat</option><option>Email</option><option>App</option><option>Call transcript</option></select>
+  <label><input id="nVuln" type="checkbox" style="width:auto"> Vulnerability flag (e.g. medical equipment, age, financial hardship)</label>
+  <div class="row2"><button class="b p" id="nSave">Create case</button><button class="b" onclick="dlgNew.close()">Cancel</button></div>
+</dialog>
+<dialog id="dlgEdit"><h3>Edit proposal</h3><p class="note">Any change recalculates the proposal hash. An approval for the old version is recalled.</p>
+  <label>Amount (£)</label><input id="eAmt" type="number" step="0.01">
+  <div class="row2"><button class="b p" id="eSave">Save</button><button class="b" onclick="dlgEdit.close()">Cancel</button></div>
+</dialog>
+<dialog id="dlgReason"><h3 id="rTitle">Reason</h3><label>Reason (required)</label><textarea id="rText" rows="3"></textarea>
+  <div class="row2"><button class="b p" id="rOk">Confirm</button><button class="b" onclick="dlgReason.close()">Cancel</button></div>
+</dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const STAGES=["New","Verified","Evidence Gathered","Proposed","Awaiting Approval","Approved","Customer Notified","Resolved"];
+const QUEUES=["Vulnerable Customers","Complaints Specialists","Team Leader Approvals"];
+const ROLES={advisor:{n:"Priya",maxTier:2},lead:{n:"Marcus",maxTier:3},specialist:{n:"Aisha",maxTier:2},vulnerable:{n:"Tom",maxTier:2}};
+const SLA=56, WARN=42;
+const $=s=>document.querySelector(s);
+let S, view={page:"queue",filter:"all",id:null,tab:"overview"};
+
+/* ---------- business rules (PRD section 7; * = proposed band) ---------- */
+function tierOf(p){
+  const a=p.amount;
+  if(p.action==="Reject dispute"||p.exception) return 3;
+  if(p.action==="Bill adjustment") return a<=100?1:a<=1000?2:3;
+  if(p.action==="Goodwill") return a<=30?1:a<=150?2:3;
+  if(p.action==="Back-billing") return a<=500?2:3;   // * tier-2 band proposed
+  if(p.action==="Refund") return a<=250?2:3;          // * tier-2 band proposed
+  return 3;
+}
+const pence=n=>Math.round(n*100);
+const gbp=n=>"£"+(n).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+function canon(p){const o={action:p.action,amount_pence:pence(p.amount),calc_ref:p.calc_ref,policy:[...p.policy].sort()};return JSON.stringify(o,Object.keys(o).sort());}
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+const dayAgo=n=>Date.now()-n*864e5;
+const age=c=>Math.floor((Date.now()-c.opened)/864e5);
+
+/* ---------- seed data ---------- */
+function seedCase(id,name,type,amt,chan,ageD,status,o={}){
+  const calc=type==="Reject dispute"?0:amt;
+  return {id,customer:name,account:"ACC-"+(40000+id*37),type,channel:chan,disputed:amt,opened:dayAgo(ageD),status,vulnerable:!!o.v,queue:o.queue||null,
+    handoff:o.handoff||null,period:"Mar – Jun 2026",
+    evidence:[
+      {t:"Bill",src:"Billing system",ref:"INV-"+(7000+id),sum:`Quarterly bill ${gbp(amt*3+212)}, estimated read used`},
+      {t:"Meter read",src:"Metering",ref:"MR-"+(900+id),sum:"Smart read 14 Jun is 6% lower than the estimate used"},
+      {t:"Payment",src:"Payments",ref:"PAY-"+(300+id),sum:"Direct debit up to date, no arrears"},
+      {t:"Tariff",src:"Billing system",ref:"TAR-V"+(2+id%3),sum:"Variable domestic tariff, unit rate unchanged in period"}],
+    proposal:o.noProp?null:{action:type,amount:calc,calc_ref:"CALC-2026-"+(1000+id),policy:["POL-BILL-04","POL-EST-02"],exception:!!o.exc,verifier:"Passed",hash:"",approval:null,approvedBy:null},
+    feed:[{who:"Agent",t:dayAgo(ageD),msg:`Case opened from ${chan.toLowerCase()}. Dispute type: ${type}, disputed amount ${gbp(amt)}.`}],
+    draft:`Dear ${name.split(" ")[0]},\n\nThank you for contacting us about your bill. We compared your meter reads, tariff and payments for the disputed period. ${type==="Reject dispute"?"On the evidence, the charges are correct, and we explain why below.":"We found the bill did not reflect your actual usage, so we will correct it."}\n\nWe will confirm the outcome in writing before any change appears on your account. If you remain unhappy, you can take this to the Energy Ombudsman after eight weeks.\n\nKind regards,\nBilling Disputes Team`};
+}
+async function seed(){
+  const c=[
+    seedCase(1,"Hannah Whitfield","Bill adjustment",64.2,"Web chat",3,"Proposed"),
+    seedCase(2,"Ravi Menon","Bill adjustment",412.5,"Email",9,"Awaiting Approval"),
+    seedCase(3,"Brightside Bakery Ltd","Back-billing",1840,"Email",44,"Awaiting Approval",{exc:false}),
+    seedCase(4,"Margaret Doyle","Goodwill",25,"Call transcript",2,"New",{v:true}),
+    seedCase(5,"Tomasz Kowal","Refund",190,"App",14,"Evidence Gathered",{noProp:true}),
+    seedCase(6,"Elena Rossi","Reject dispute",320,"Web chat",21,"Awaiting Approval"),
+    seedCase(7,"Greenfield Café","Bill adjustment",95,"Email",30,"Resolved"),
+    seedCase(8,"Owen Price","Bill adjustment",1320,"Call transcript",6,"Verified",{noProp:true})];
+  for(const x of c){ if(x.proposal){x.proposal.hash=await sha(canon(x.proposal));}
+    x.feed.push({who:"Agent",t:x.opened+36e5,msg:"Evidence gathered from billing, metering and payments. See the Evidence tab."});
+    if(x.proposal) x.feed.push({who:"Agent",t:x.opened+72e5,msg:`Calculation ${x.proposal.calc_ref} complete. Proposal ${x.proposal.action} ${gbp(x.proposal.amount)} passed the independent verifier. Tier ${tierOf(x.proposal)}.`});}
+  c[3].status="Handed Off";c[3].queue="Vulnerable Customers";c[3].handoff="Vulnerability flag set on intake";c[3].proposal=null;
+  c[3].feed.push({who:"Agent",t:c[3].opened+9e5,msg:"Vulnerability flag detected. Handed to Vulnerable Customers queue. The agent will take no further action on this case."});
+  c[7].proposal=null;
+  c[1].proposal.approval="pending";c[2].proposal.approval="pending";c[5].proposal.approval="pending";
+  c[6].proposal.approval="approved";c[6].proposal.approvedBy="Priya";
+  c[6].feed.push({who:"Priya",person:1,t:c[6].opened+864e5,msg:"Approved proposal. Final response sent."});
+  S={cases:c,audit:[],next:9};
+  for(const x of c) await log(x,"Agent","seed",`Loaded ${x.status}`,true);
+}
+async function log(c,actor,action,detail,noSave){
+  const prev=S.audit.length?S.audit[S.audit.length-1].h:"GENESIS";
+  const e={ts:Date.now(),case:c.id,actor,action,detail,prev};
+  e.h=await sha(prev+JSON.stringify([e.ts,e.case,e.actor,e.action,e.detail]));
+  S.audit.push(e); if(!noSave) save();
+}
+function save(){localStorage.setItem("dd-proto-v1",JSON.stringify(S));}
+function note(c,who,msg,person){c.feed.push({who,person:person?1:0,t:Date.now(),msg});}
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",3200);}
+const role=()=>ROLES[$("#role").value];
+const cls=s=>s.split(" ")[0];
+
+/* ---------- agent simulation ---------- */
+async function agentStep(c){
+  const i=STAGES.indexOf(c.status);
+  if(c.status==="Handed Off"||c.status==="Resolved"||c.status==="Customer Notified"||c.status==="Approved"||c.status==="Awaiting Approval"){toast("Nothing for the agent to do at this stage.");return;}
+  if(c.status==="New"){
+    if(c.vulnerable){return handoff(c,"Vulnerable Customers","Vulnerability flag set; agent may not proceed","Agent");}
+    c.status="Verified";note(c,"Agent","Identity confirmed against account ACC records.");
+  }else if(c.status==="Verified"){
+    c.status="Evidence Gathered";note(c,"Agent","Pulled the bill, meter reads, payments and tariff history. Used the 12-month back-billing rule where it applies.");
+  }else if(c.status==="Evidence Gathered"){
+    const p=c.proposal||(c.proposal={action:c.type,amount:c.disputed,calc_ref:"CALC-2026-"+(1000+c.id),policy:["POL-BILL-04","POL-EST-02"],verifier:"Passed",approval:null});
+    p.hash=await sha(canon(p));c.status="Proposed";
+    note(c,"Agent",`Calculation ${p.calc_ref}: ${p.action} ${gbp(p.amount)}, citing ${p.policy.join(", ")}. Independent verifier: passed.`);
+  }else if(c.status==="Proposed"){
+    const t=tierOf(c.proposal);
+    if(t===1&&c.proposal.action!=="Reject dispute"){c.proposal.approval="auto";c.status="Approved";note(c,"Agent",`Tier 1: within the agent's own limit (${gbp(c.proposal.amount)}), customer-favourable and reversible. Applied without approval. A person still signs off the final response.`);}
+    else{c.proposal.approval="pending";c.status="Awaiting Approval";note(c,"Agent",`Tier ${t}: submitted for approval to ${t===3?"Team Leader Approvals":"an advisor"}. Bound to proposal hash ${c.proposal.hash.slice(0,12)}.`);}
+  }
+  await log(c,"Agent","status",c.status);render();
+}
+async function handoff(c,queue,reason,actor){
+  c.status="Handed Off";c.queue=queue;c.handoff=reason;note(c,actor,`Handed to ${queue}: ${reason}`,actor!=="Agent");
+  await log(c,actor,"handoff",`${queue}: ${reason}`);render();toast("Handed to "+queue);
+}
+
+/* ---------- person actions ---------- */
+async function approve(c){
+  const t=tierOf(c.proposal),r=role();
+  if(t>r.maxTier) return toast(`Tier ${t} needs a team leader.`);
+  const now=await sha(canon(c.proposal));
+  if(now!==c.proposal.hash){return toast("Hash mismatch: proposal changed since submission. Approval refused.");}
+  c.proposal.approval="approved";c.proposal.approvedBy=r.n;c.status="Approved";
+  note(c,r.n,`Approved tier ${t} proposal ${gbp(c.proposal.amount)} (hash ${now.slice(0,12)}).`,1);
+  await log(c,r.n,"approve",`tier ${t} ${now.slice(0,12)}`);render();toast("Approved");
+}
+function askReason(title,fn){$("#rTitle").textContent=title;$("#rText").value="";$("#rOk").onclick=async()=>{const v=$("#rText").value.trim();if(!v)return;dlgReason.close();await fn(v);};dlgReason.showModal();}
+async function reject(c,reason){
+  const r=role();c.proposal.approval="rejected";c.status="Handed Off";c.queue="Complaints Specialists";c.handoff="Proposal not approved: "+reason;
+  note(c,r.n,`Did not approve the proposal. Reason: ${reason}. Case routed to Complaints Specialists.`,1);
+  await log(c,r.n,"reject",reason);render();
+}
+async function sendFinal(c){
+  const r=role();
+  if(!c.proposal||!["approved","auto"].includes(c.proposal.approval)) return toast("No approved proposal: cannot send.");
+  c.status="Customer Notified";note(c,r.n,"Reviewed the draft and sent the final response to the customer.",1);
+  await log(c,r.n,"final-response","sent");render();toast("Final response sent by "+r.n);
+}
+async function resolve(c){c.status="Resolved";note(c,role().n,"Case resolved.",1);await log(c,role().n,"status","Resolved");render();}
+async function editSave(c,amt){
+  const r=role(),p=c.proposal;p.amount=amt;p.hash=await sha(canon(p));
+  const recalled=["Approved","Awaiting Approval"].includes(c.status);
+  if(recalled){c.status="Proposed";p.approval=null;p.approvedBy=null;}
+  note(c,r.n,`Edited proposal to ${gbp(amt)}. New hash ${p.hash.slice(0,12)}.${recalled?" Earlier approval recalled; resubmit through the agent step.":""} Now tier ${tierOf(p)}.`,1);
+  await log(c,r.n,"edit-proposal",`${gbp(amt)} ${p.hash.slice(0,12)}`);render();
+}
+
+/* ---------- views ---------- */
+function slaBar(c){const a=age(c),pct=Math.min(100,a/SLA*100),col=a>=WARN?"var(--bad)":a>=28?"var(--warn)":"var(--ok)";
+  return `<div class="bar" title="${a} of ${SLA} days"><i style="width:${pct}%;background:${col}"></i></div><small class="note">${a>=SLA?"Past 8 weeks":a>=WARN?`Week-6 warning, ${SLA-a}d left`:`Day ${a} of ${SLA}`}</small>`;}
+function chips(c){let h=`<span class="chip ${cls(c.status)}">${c.status}</span>`;if(c.vulnerable)h+=` <span class="chip vuln">Vulnerable</span>`;return h;}
+function tierChip(c){if(!c.proposal)return"<span class='note'>–</span>";const t=tierOf(c.proposal);return `<span class="chip t${t}">Tier ${t}</span>`;}
+function nav(){
+  const n=f=>S.cases.filter(f).length;
+  const items=[["queue","all","All cases",S.cases.length],["queue","open","Open",n(c=>!["Resolved","Customer Notified"].includes(c.status))],["approvals","","Approvals",n(c=>c.status==="Awaiting Approval")],["queue","warn","SLA warning",n(c=>age(c)>=WARN&&c.status!=="Resolved")]];
+  $("#nav").innerHTML=`<a onclick="go('dash')" class="${view.page==="dash"?"on":""}">Dashboard</a>`+items.map(([p,f,l,k])=>`<a class="${view.page===p&&(f===""||view.filter===f)&&view.page!=="case"?"on":""}" onclick="go('${p}','${f}')">${l}<span class="n">${k}</span></a>`).join("")+
+   `<h4>Queues</h4>`+QUEUES.map(q=>`<a class="${view.filter==="q:"+q&&view.page==="queue"?"on":""}" onclick="go('queue','q:${q}')">${q}<span class="n">${n(c=>c.queue===q&&c.status==="Handed Off")}</span></a>`).join("")+
+   `<h4>Records</h4><a onclick="go('audit')" class="${view.page==="audit"?"on":""}">Audit log<span class="n">${S.audit.length}</span></a>`;
+}
+function go(p,f,id){view.page=p;if(f!==undefined)view.filter=f;if(id!==undefined){view.id=id;view.tab="overview";}render();window.scrollTo(0,0);}
+function filt(c){const f=view.filter;if(f==="all")return true;if(f==="open")return!["Resolved","Customer Notified"].includes(c.status);if(f==="warn")return age(c)>=WARN&&c.status!=="Resolved";if(f.startsWith("q:"))return c.queue===f.slice(2)&&c.status==="Handed Off";return true;}
+function renderDash(){
+  const o=S.cases.filter(c=>c.status!=="Resolved"),auto=S.cases.filter(c=>c.proposal&&c.proposal.approval==="auto").length;
+  return `<h2>Dashboard</h2><div class="kpis"><div class="kpi"><b>${o.length}</b>Open disputes</div><div class="kpi"><b>${S.cases.filter(c=>c.status==="Awaiting Approval").length}</b>Awaiting a person</div><div class="kpi"><b>${S.cases.filter(c=>c.vulnerable).length}</b>Vulnerable customers</div><div class="kpi"><b>${S.cases.filter(c=>age(c)>=WARN&&c.status!=="Resolved").length}</b>Past week-6 warning</div></div>
+  <div class="card"><h3>How this app maps to the agent</h3><p class="note">The agent (TypeScript, LangGraph) talks to this application only through its CRM connector: create_case, get_case, update_status, add_note, submit_proposal, get_approval_status, route_to_queue. It can never approve, reject or send a final response. Those buttons need a signed-in person.</p>
+  <p>Cases applied by the agent alone (tier 1): <b>${auto}</b>. Every other outcome waits for a person.</p></div>`;
+}
+function renderQueue(){
+  const rows=S.cases.filter(filt).sort((a,b)=>b.opened-a.opened);
+  return `<div style="display:flex;justify-content:space-between;align-items:center"><h2>${view.filter.startsWith("q:")?view.filter.slice(2):view.filter==="warn"?"SLA warning":view.filter==="open"?"Open cases":"All cases"}</h2><button class="b p" onclick="dlgNew.showModal()">+ New dispute</button></div>
+  <div class="card"><table><tr><th>Case</th><th>Customer</th><th>Type</th><th>Disputed</th><th>Status</th><th>Tier</th><th style="width:160px">Complaint clock</th></tr>
+  ${rows.map(c=>`<tr class="row" onclick="go('case',undefined,${c.id})"><td class="mono">DC-${String(c.id).padStart(4,"0")}</td><td>${c.customer}<br><small class="note">${c.channel}</small></td><td>${c.type}</td><td>${gbp(c.disputed)}</td><td>${chips(c)}</td><td>${tierChip(c)}</td><td>${slaBar(c)}</td></tr>`).join("")||`<tr><td colspan=7 class="note">No cases here.</td></tr>`}</table></div>`;
+}
+function renderApprovals(){
+  const rows=S.cases.filter(c=>c.status==="Awaiting Approval");
+  return `<h2>Approvals</h2><div class="card"><table><tr><th>Case</th><th>Customer</th><th>Proposal</th><th>Tier</th><th>Needs</th><th></th></tr>
+  ${rows.map(c=>{const t=tierOf(c.proposal);return `<tr><td class="mono">DC-${String(c.id).padStart(4,"0")}</td><td>${c.customer}</td><td>${c.proposal.action} ${gbp(c.proposal.amount)}</td><td><span class="chip t${t}">Tier ${t}</span></td><td>${t===3?"Team leader":"Advisor or team leader"}</td><td><button class="b" onclick="go('case',undefined,${c.id})">Review</button></td></tr>`}).join("")||`<tr><td colspan=6 class="note">Nothing waiting.</td></tr>`}</table></div>`;
+}
+function renderAudit(){
+  return `<h2>Audit log</h2><p class="note">Append-only and hash-chained: each entry’s hash includes the previous one. In production this also streams to the external immutable store.</p><div class="card"><table><tr><th>Time</th><th>Case</th><th>Actor</th><th>Action</th><th>Detail</th><th>Hash</th></tr>
+  ${[...S.audit].reverse().slice(0,80).map(e=>`<tr><td>${new Date(e.ts).toLocaleString("en-GB")}</td><td class="mono">DC-${String(e.case).padStart(4,"0")}</td><td>${e.actor}</td><td>${e.action}</td><td>${e.detail}</td><td class="mono">${e.h.slice(0,10)}</td></tr>`).join("")}</table></div>`;
+}
+function renderCase(){
+  const c=S.cases.find(x=>x.id===view.id),p=c.proposal,r=role();
+  const idx=STAGES.indexOf(c.status);
+  const stepper=`<div class="steps">${STAGES.map((s,i)=>`<div class="step ${c.status==="Handed Off"?"":i<idx?"done":i===idx?"cur":""}">${s}</div>`).join("")}${c.status==="Handed Off"?`<div class="step ho">Handed Off → ${c.queue}</div>`:""}</div>`;
+  const t=p?tierOf(p):null;
+  let act="";
+  const agentDone=["Handed Off","Resolved","Customer Notified","Approved","Awaiting Approval"].includes(c.status);
+  act+=`<button class="b" ${agentDone?"disabled":""} onclick="agentStep(S.cases.find(x=>x.id===${c.id}))">▶ Run next agent step</button>`;
+  if(c.status==="Awaiting Approval"){const ok=t<=r.maxTier;act+=`<button class="b g" ${ok?"":"disabled"} title="${ok?"":"Needs a team leader"}" onclick="approve(S.cases.find(x=>x.id===${c.id}))">Approve</button><button class="b d" onclick="askReason('Do not approve',v=>reject(S.cases.find(x=>x.id===${c.id}),v))">Do not approve</button>`;}
+  if(c.status==="Approved")act+=`<button class="b p" onclick="sendFinal(S.cases.find(x=>x.id===${c.id}))">Review draft &amp; send final response</button>`;
+  if(c.status==="Customer Notified")act+=`<button class="b p" onclick="resolve(S.cases.find(x=>x.id===${c.id}))">Mark resolved</button>`;
+  if(p&&["Proposed","Awaiting Approval","Approved"].includes(c.status))act+=`<button class="b" onclick="$('#eAmt').value=${p.amount};dlgEdit.showModal()">Edit proposal</button>`;
+  if(!["Handed Off","Resolved"].includes(c.status))act+=`<button class="b" onclick="askReason('Hand to a person',v=>handoff(S.cases.find(x=>x.id===${c.id}),'Complaints Specialists',v,role().n))">Hand off</button>`;
+  if(c.status==="Handed Off")act+=`<button class="b" onclick="takeBack(${c.id})">Take case (${r.n})</button>`;
+  const tabs=["overview","evidence","calculation","proposal","feed"];
+  let body="";
+  if(view.tab==="overview")body=`<div class="grid"><div class="card"><h3>Dispute</h3><div class="kv"><b>Customer</b><span>${c.customer}</span><b>Account</b><span class="mono">${c.account}</span><b>Type</b><span>${c.type}</span><b>Disputed amount</b><span>${gbp(c.disputed)}</span><b>Period</b><span>${c.period}</span><b>Channel</b><span>${c.channel}</span><b>Vulnerability</b><span>${c.vulnerable?"<span class='chip vuln'>Flagged</span>":"None recorded"}</span><b>Hand-off</b><span>${c.handoff||"–"}</span></div></div>
+   <div class="card"><h3>Complaint clock (8 weeks)</h3>${slaBar(c)}<p class="note">Week-6 warning at day ${WARN}. Final response or deadlock letter is always sent by a person.</p><h3 style="margin-top:14px">Customer response (agent draft)</h3><div class="msg">${c.draft}</div></div></div>`;
+  if(view.tab==="evidence")body=`<div class="card"><table><tr><th>Type</th><th>Source system</th><th>Reference</th><th>Summary</th></tr>${c.evidence.map(e=>`<tr><td>${e.t}</td><td>${e.src}</td><td class="mono">${e.ref}</td><td>${e.sum}</td></tr>`).join("")}</table></div>`;
+  if(view.tab==="calculation")body=p?`<div class="card"><h3>Recalculation <span class="mono">${p.calc_ref}</span></h3><p class="note">From the deterministic calculation service, in whole pence. The model never does the arithmetic.</p><table><tr><th>Line</th><th>Amount</th></tr>
+   <tr><td>Billed for period (estimated read)</td><td>${gbp(c.disputed*3+212)}</td></tr><tr><td>Recalculated on smart read</td><td>${gbp(c.disputed*3+212-p.amount)}</td></tr><tr><td><b>Difference in the customer's favour</b></td><td><b>${gbp(p.amount)}</b></td></tr></table>
+   <p class="note">Rules cited: ${p.policy.map(x=>`<span class="mono">${x}</span>`).join(", ")}. Back-billing check: no charges older than 12 months.</p></div>`:`<div class="card note">No calculation yet. Run the agent steps.</div>`;
+  if(view.tab==="proposal")body=p?`<div class="card"><h3>Proposal</h3><div class="kv"><b>Action</b><span>${p.action}</span><b>Amount</b><span>${gbp(p.amount)}</span><b>Approval tier</b><span><span class="chip t${t}">Tier ${t}</span> ${t===1?"agent may apply alone":t===2?"advisor or team leader":"team leader"}</span><b>Verifier</b><span>${p.verifier}</span><b>Approval</b><span>${p.approval||"not submitted"}${p.approvedBy?" by "+p.approvedBy:""}</span><b>Proposal hash</b><span class="mono">${p.hash}</span></div>
+   <p class="note">Approval is bound to this hash (SHA-256 of the canonical proposal). Edit the amount and the approval is recalled.</p></div>`:`<div class="card note">No proposal yet.</div>`;
+  if(view.tab==="feed")body=`<div class="card"><div class="feed">${[...c.feed].sort((a,b)=>b.t-a.t).map(f=>`<div class="it ${f.person?"person":""}"><b>${f.who}</b> <small>${new Date(f.t).toLocaleString("en-GB")}</small><div>${f.msg}</div></div>`).join("")}</div></div>`;
+  return `<p><a style="cursor:pointer;color:var(--brand)" onclick="go('queue')">← Cases</a></p><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><h2>DC-${String(c.id).padStart(4,"0")} · ${c.customer} ${chips(c)}</h2></div>${stepper}
+  <div class="row2" style="margin:0 0 14px">${act}</div><div class="tabs">${tabs.map(x=>`<a class="${view.tab===x?"on":""}" onclick="view.tab='${x}';render()">${x[0].toUpperCase()+x.slice(1)}</a>`).join("")}</div>${body}`;
+}
+async function takeBack(id){const c=S.cases.find(x=>x.id===id),r=role();c.status=c.proposal?"Proposed":"Evidence Gathered";c.queue=null;c.handoff=null;note(c,r.n,"Took ownership of the case from the queue.",1);await log(c,r.n,"take",c.status);render();}
+function render(){
+  nav();
+  $("#main").innerHTML=view.page==="dash"?renderDash():view.page==="queue"?renderQueue():view.page==="approvals"?renderApprovals():view.page==="audit"?renderAudit():renderCase();
+}
+
+/* ---------- wiring ---------- */
+$("#reset").onclick=async()=>{localStorage.removeItem("dd-proto-v1");await seed();save();view={page:"queue",filter:"all",id:null,tab:"overview"};render();toast("Demo data reset");};
+$("#nSave").onclick=async()=>{
+  const type=$("#nType").value,amt=parseFloat($("#nAmt").value)||0,c=seedCase(S.next++,$("#nName").value||"New customer",type,amt,$("#nChan").value,0,"New",{v:$("#nVuln").checked,noProp:true});
+  c.feed=[{who:"Agent",t:Date.now(),msg:`Case opened from ${c.channel.toLowerCase()}. Dispute type: ${type}, disputed amount ${gbp(amt)}.`}];
+  S.cases.push(c);await log(c,"Agent","create_case",type);dlgNew.close();go("case",undefined,c.id);toast("Case created. Use ‘Run next agent step’.");};
+$("#eSave").onclick=async()=>{const c=S.cases.find(x=>x.id===view.id);const v=parseFloat($("#eAmt").value);if(isNaN(v)||v<0)return;dlgEdit.close();await editSave(c,v);};
+$("#role").onchange=render;
+(async()=>{const raw=localStorage.getItem("dd-proto-v1");if(raw){try{S=JSON.parse(raw);}catch(e){}}if(!S){await seed();save();}render();})();
+</script>
+</body>
+</html>

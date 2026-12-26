@@ -23,7 +23,7 @@
 11. [Risks, assumptions and open questions](#11-risks-assumptions-and-open-questions)
 12. [Phased rollout](#12-phased-rollout)
 13. [How a dispute flows](#13-how-a-dispute-flows)
-14. [Case management in Salesforce (Developer Edition)](#14-case-management-in-salesforce-developer-edition)
+14. [Case management in DisputeDesk (custom CRM)](#14-case-management-in-disputedesk-custom-crm)
 15. [Glossary](#15-glossary)
 
 ---
@@ -40,7 +40,7 @@ The agent acts on its own only for small, reversible outcomes that favour the cu
 | Customers served | Domestic and micro-business |
 | Coverage | First contact to resolution |
 | Operating model | Human-in-the-loop; autonomy limited to small, reversible, customer-favourable outcomes |
-| Technology | TypeScript, running outside Salesforce; Groq-hosted LLMs; Salesforce Agentforce is not used |
+| Technology | TypeScript; Groq-hosted LLMs; custom CRM (DisputeDesk). Salesforce and Agentforce are not used |
 | Orchestration | LangGraph (graph workflow with saved state) with LangChain building blocks; see section 9 |
 
 ## 2. Problem
@@ -289,6 +289,7 @@ Guardrails sit at four points: input, action, proposal and output. Each one bloc
 | Out-of-date policy is used | Date-aware search, policy versioning, Compliance-only publishing |
 | Over-reliance on auto-approval | Small tier-1 limits, gradual rollout, reversal-rate monitoring |
 | Customer text manipulates the AI | Injection filter, tool allow-lists, limits enforced in code |
+| Building our own CRM (DisputeDesk) adds build, run and security work, and the approval rules could drift between the prototype and the real application | Keep scope to the seven connector actions and the prototype screens; enforce all rules on the server; reuse standard sign-in and managed Postgres; review against the prototype before each phase |
 | The model provider (Groq) processes or keeps case data outside agreed regions or terms | Confirm region, data processing agreement and retention before real data is sent; mask data before every call; synthetic data only until confirmed; hand off if the provider is unavailable |
 | Poor data in source systems | Missing or conflicting data triggers hand-off rather than a guess |
 
@@ -302,7 +303,7 @@ Guardrails sit at four points: input, action, proposal and output. Each one bloc
 
 - [ ] Which dispute types go live first in limited auto mode?
 - [ ] Are the starting approval thresholds signed off by Finance and Compliance?
-- [ ] Which CRM will production use?
+- [ ] Build DisputeDesk for production, or point the connector at an existing client CRM?
 - [ ] What is the agreed definition of micro-business for scope checks?
 - [ ] How long must audit records and transcripts be kept?
 - [ ] Can Groq meet our UK or EU residency, data processing agreement, retention and no-training requirements? Until confirmed, only synthetic data is used.
@@ -340,24 +341,27 @@ flowchart TB
 
 A case also lands with a person when policy is missing or conflicting, the customer asks for a person, or the case has looped back more than twice.
 
-## 14. Case management in Salesforce (Developer Edition)
+## 14. Case management in DisputeDesk (custom CRM)
 
-Salesforce holds every dispute as a Case, and the agent reads and updates it only through the CRM connector. For the build and demo we use a free Salesforce Developer Edition org. Production CRM is an open question (section 11).
+Salesforce is not used. Every dispute is a case in **DisputeDesk**, a custom case-management application we build. The agent reads and updates cases only through the CRM connector, and people work the same cases in the DisputeDesk screens. A clickable prototype is in [prototype/crm/](../prototype/crm/index.html); open the file in a browser (synthetic data, simulated agent, no server needed).
 
-### Why Developer Edition
+### Why a custom application
 
-- It is a free, full-featured version of Enterprise Edition. Agentforce and Data Cloud come with it but are not used in this project.
-- It is not a 30-day trial; the org stays as long as it is used (see limits below).
-- The agent runs outside Salesforce (TypeScript, LangGraph and MCP). Salesforce is the system of record for the case only; Salesforce Agentforce is not used.
+- The agent, the approval rules and the case record are tightly linked (approval tiers, proposal hash, complaint clock). Owning the application lets those rules live in one place and in our own TypeScript code.
+- No licence, org-expiry or third-party AI-feature limits. Nothing in the design depends on a CRM vendor.
+- Trade-off: we now build and run the application, including sign-in, access control, backups and accessibility. Section 11 records this as a risk.
+- Proposed stack, to confirm in the LLD: TypeScript throughout, a REST API, a web front end and Postgres (the same database family as the LangGraph checkpointer, kept in a separate schema).
 
 ### Objects and fields
 
 | Object | Purpose | Key fields |
 | --- | --- | --- |
-| Case (record type Billing Dispute) | One record per dispute, from any channel | Dispute Type, Disputed Amount, Disputed Period Start / End, Complaint Start Date, Vulnerability Flag, Agent Status, Hand-off Reason, Channel |
-| Dispute Proposal (custom, child of Case) | The agent's proposed fix | Action Type, Amount, calc_ref, Policy Rule IDs, Approval Tier, Proposal Hash, Verifier Result, Status |
-| Dispute Evidence (custom, child of Case) | What the agent gathered | Evidence Type (bill, read, payment, tariff), Source System, Period, Reference, Summary |
-| Case Feed | A plain-English note from the agent at each step | n/a |
+| Case | One record per dispute, from any channel | Dispute Type, Disputed Amount, Disputed Period Start / End, Complaint Start Date, Vulnerability Flag, Status, Hand-off Reason, Channel, Owner or Queue |
+| Dispute Proposal (child of Case) | The agent's proposed fix | Action Type, Amount, calc_ref, Policy Rule IDs, Approval Tier, Proposal Hash, Verifier Result, Approval Status, Approved By |
+| Dispute Evidence (child of Case) | What the agent gathered | Evidence Type (bill, read, payment, tariff), Source System, Period, Reference, Summary |
+| Case Note | A plain-English note from the agent or a person at each step | Author, Time, Text |
+| Audit Entry | Append-only, hash-chained record of every change | Time, Case, Actor, Action, Detail, Previous Hash, Hash |
+| User and Role | People who work cases | Name, Role (Advisor, Team Leader, Complaints Specialist, Vulnerable Customer Team), Approval Limit |
 
 ### Case status lifecycle
 
@@ -370,57 +374,72 @@ Salesforce holds every dispute as a Case, and the agent reads and updates it onl
 7. Customer Notified.
 8. Resolved.
 
-Any stage can move to **Handed Off**, with a queue assigned and a summary added. Validation rules stop stages being skipped; for example, a case cannot reach Approved without an approved proposal.
+Any stage can move to **Handed Off**, with a queue assigned and a summary added. The application enforces the order of stages; for example, a case cannot reach Approved without an approved proposal.
 
-### Salesforce features used
+### What replaces each Salesforce feature
 
-| Need | Salesforce feature | Requirement |
+| Need | DisputeDesk design | Requirement |
 | --- | --- | --- |
-| One case from any channel | Email-to-Case and Messaging for web and in-app chat; call transcripts loaded through the API | FR-01 |
-| Complaint clock | Entitlements and Milestones: 8-week milestone with a week-6 warning | FR-03 |
+| One case from any channel | Intake endpoints for email, web and in-app chat, and call transcripts, all creating the same Case | FR-01 |
+| Complaint clock | A scheduled job computes days since Complaint Start Date; week-6 warning and 8-week breach raise alerts and flag the case | FR-03 |
 | Hand-offs | Queues: Vulnerable Customers, Complaints Specialists, Team Leader Approvals | FR-04 |
-| Approval tiers | Approval process on Dispute Proposal, with entry criteria by tier | FR-10 |
-| Approval tied to the proposal | Apex trigger recalculates the hash on any change and recalls an approval that no longer matches | FR-10 |
-| Reviewer screen | Lightning record page with an LWC showing evidence, calculation, cited policy and draft message | FR-14 |
-| Audit | Field History Tracking, alongside the external append-only log | FR-15 |
+| Approval tiers | Approval engine in the application: tier set from the proposal using the configured limits; tier 3 needs a team leader | FR-10 |
+| Approval tied to the proposal | The server recalculates the SHA-256 hash of the canonical proposal on every change and recalls any approval that no longer matches | FR-10 |
+| Reviewer screen | Case page showing evidence, calculation, cited policy, proposal, draft message and the approve, do-not-approve and hand-off buttons | FR-14 |
+| Audit | Append-only, hash-chained Audit Entry table, alongside the external immutable log | FR-15 |
+| Separation of duties | The agent's service account has no approve, reject or send-final-response permission; those actions need a signed-in person with enough approval limit | FR-10, FR-13 |
 
 ### CRM connector (MCP) actions
+
+The connector actions are unchanged; only what sits behind them changes.
 
 | Action | What it does | Access |
 | --- | --- | --- |
 | create_case | Opens a Billing Dispute case | Create |
 | get_case | Reads the case, its evidence and proposals | Read |
 | update_status | Moves the case to the next stage | Edit Status only |
-| add_note | Adds an agent note to the Case Feed | Create |
+| add_note | Adds an agent note to the case | Create |
 | submit_proposal | Creates a Dispute Proposal and submits it for approval | Create |
 | get_approval_status | Reads the approval outcome | Read |
 | route_to_queue | Hands the case to a named queue with a summary | Edit Owner only |
 
-The connector signs in as an integration user through a connected app, with a permission set limited to these objects and fields. It cannot approve, delete or change approval records. Salesforce also offers hosted MCP for Developer Edition that follows object and field-level security; check it against the narrow action list above before using it.
+The connector calls the DisputeDesk API with a dedicated service account and a narrow scope limited to these actions. The API refuses anything else, so the limit holds even if the connector is misused.
 
-### Setup steps
+### Clickable prototype
 
-- [ ] Sign up for a Developer Edition (not the 30-day trial) at developer.salesforce.com
-- [ ] Create the Billing Dispute record type, page layout and Status values
-- [ ] Create the Dispute Proposal and Dispute Evidence objects and fields
-- [ ] Set up Entitlements and Milestones for the 8-week complaint clock
-- [ ] Create the queues and the approval process
-- [ ] Create the connected app, integration user and permission set
-- [ ] Build the reviewer LWC and Lightning page
+The prototype shows the intended screens and rules with synthetic data. Use the role switcher in the top bar to see what each person can do.
+
+- Case list with status, approval tier and an 8-week complaint clock.
+- Case page with the status stepper and tabs for overview, evidence, calculation, proposal and feed.
+- A simulated agent step that moves a case forward: tier 1 is applied by the agent alone, tier 2 and 3 wait for a person, and a vulnerable customer is handed off.
+- Approve, do not approve, hand off, take case, edit proposal, and send the final response (people only).
+- Editing a proposal changes its hash and recalls the approval.
+- Approvals queue, dashboard and a hash-chained audit log.
+
+It runs entirely in the browser and keeps its data in local browser storage. It is a design aid, not the application. Tier bands for back-billing and refunds are proposed (PRD section 7 gives only the thresholds), and are marked as such in the prototype.
+
+### Build steps
+
+- [ ] Agree the proposed stack and hosting (UK or EU region)
+- [ ] Confirm sign-in: single sign-on, roles and approval limits
+- [ ] Design the database schema, including the audit table
+- [ ] Build the API and the seven connector actions with the service account
+- [ ] Build the case list, case page, approvals and queue screens from the prototype
+- [ ] Add the complaint-clock job and alerts
+- [ ] Add the approval engine and hash check on the server
 - [ ] Load synthetic customers and disputes
-- [ ] Keep all metadata in the GitHub repo with Salesforce DX
+- [ ] Run an accessibility check and a security review
 
-### Limits and workarounds
+### Limits and risks
 
 | Limit | Workaround |
 | --- | --- |
-| An org not logged into for 45 days is flagged inactive; logging in within 14 days reactivates it, after that it is permanently deleted | Create a connected app, which exempts the org from expiry, and keep all metadata in source control |
-| Free limits suit learning, not production volumes | Demo with a few dozen synthetic disputes |
-| Salesforce may limit use of its AI features | Not affected: Agentforce is not used and the agent runs outside Salesforce |
-| Service Cloud Voice and Shield are likely not available (to confirm) | Load call transcripts through the API; use Field History Tracking |
-| Small data storage | Synthetic data only, kept light |
+| We own build, run, backup and security of the application | Keep scope to the seven actions and the screens in the prototype; reuse standard sign-in and managed Postgres |
+| No built-in email-to-case or chat channels | Build thin intake endpoints; start with web and email, add call transcripts through the API |
+| The prototype does not enforce rules on a server | Rules are duplicated in the API in the build; the prototype is for design review only |
+| Personal data in the application | Synthetic data only until Groq and hosting terms are confirmed (section 11); UK or EU storage |
 
-For production, the same design moves to the client's Service Cloud org; only the connector's login and the data change.
+If the client already has a production CRM, the connector can point at that instead; only the connector and the data mapping change.
 
 ## 15. Glossary
 
@@ -438,4 +457,5 @@ For production, the same design moves to the client's Service Cloud org; only th
 | Groq | The hosted service that runs the language models used by the agent |
 | LangGraph | A framework that runs a case as a graph of steps with saved state, so it can pause for a person and resume |
 | LangChain | A toolkit for connecting AI models, structured outputs, prompts and tools |
+| DisputeDesk | The custom case-management application where people and the agent work disputes; replaces Salesforce |
 | Deadlock letter | A final response telling the customer they can take the complaint to the Energy Ombudsman |
