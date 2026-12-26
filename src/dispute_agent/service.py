@@ -33,7 +33,21 @@ class MessageIn(BaseModel):
     text: str = Field(min_length=1, max_length=4000)
 
 
+REQUIRED_ENV = ("DISPUTEDESK_API_URL", "DISPUTEDESK_AGENT_TOKEN", "AGENT_INBOUND_TOKEN")
+
+
+def check_env() -> None:
+    """Fail at start-up with every missing setting named, instead of one KeyError at a time."""
+    missing = [k for k in REQUIRED_ENV if not os.environ.get(k, "").strip()]
+    if os.environ.get("AGENT_MODEL") == "claude" and not os.environ.get("ANTHROPIC_API_KEY", "").strip():
+        missing.append("ANTHROPIC_API_KEY")
+    if missing:
+        raise RuntimeError("Missing environment variables: " + ", ".join(missing)
+                           + ". Set them in the Render dashboard under Environment.")
+
+
 def deps_from_env() -> Deps:
+    check_env()
     kind = os.environ.get("AGENT_MODEL", "stub")
     if kind not in ("stub", "claude"):
         raise RuntimeError("AGENT_MODEL must be 'stub' or 'claude'")
@@ -64,4 +78,5 @@ def create_service(deps: Deps, inbound_token: str) -> FastAPI:
 
 
 def app_factory() -> FastAPI:
+    check_env()
     return create_service(deps_from_env(), os.environ["AGENT_INBOUND_TOKEN"])

@@ -31,3 +31,22 @@ def test_unknown_fields_are_refused(deps):
 def test_weak_inbound_token_refused(deps):
     with pytest.raises(RuntimeError):
         create_service(deps, "short")
+
+
+def test_missing_settings_are_all_named(monkeypatch):
+    from dispute_agent.service import app_factory
+    for k in ("DISPUTEDESK_API_URL", "DISPUTEDESK_AGENT_TOKEN", "AGENT_INBOUND_TOKEN"):
+        monkeypatch.delenv(k, raising=False)
+    with pytest.raises(RuntimeError) as e:
+        app_factory()
+    for k in ("DISPUTEDESK_API_URL", "DISPUTEDESK_AGENT_TOKEN", "AGENT_INBOUND_TOKEN"):
+        assert k in str(e.value)
+
+
+def test_claude_mode_needs_the_anthropic_key(monkeypatch):
+    from dispute_agent.service import check_env
+    for k, v in (("DISPUTEDESK_API_URL", "http://x"), ("DISPUTEDESK_AGENT_TOKEN", "t"), ("AGENT_INBOUND_TOKEN", "i"), ("AGENT_MODEL", "claude")):
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
+        check_env()
