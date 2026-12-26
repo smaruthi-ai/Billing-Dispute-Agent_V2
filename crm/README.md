@@ -57,7 +57,7 @@ The same blueprint also creates `disputedesk-agent`. After the API is live:
 
 ## Docker
 
-One `Dockerfile` builds an image used by both services (the API by default, the agent with a different command).
+One `Dockerfile` builds an image used by both services (the API by default; set `SERVICE=agent` for the agent).
 
 ```bash
 docker compose up -d postgres                 # database only
@@ -65,3 +65,9 @@ docker compose --profile app up --build      # database + API (127.0.0.1:8000) +
 ```
 
 Put `DISPUTEDESK_TOKENS`, `DISPUTEDESK_AGENT_TOKEN` (the `agent-svc` token) and `AGENT_INBOUND_TOKEN` in your git-ignored `.env` first; compose stops with a clear message if one is missing. The image contains no secrets.
+
+### Render with Docker
+
+Create each service with **Runtime: Docker** (same repo, same `Dockerfile`):
+- `disputedesk-api`: environment `DATABASE_URL` (the database's **Internal Database URL**) and `DISPUTEDESK_TOKENS`.
+- `disputedesk-agent`: environment `SERVICE=agent`, `DISPUTEDESK_API_URL`, `DISPUTEDESK_AGENT_TOKEN`, `AGENT_INBOUND_TOKEN`. Leave Docker Command empty.

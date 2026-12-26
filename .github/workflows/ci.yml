@@ -74,8 +74,7 @@ jobs:
         run: |
           docker run -d --name agent -p 8001:8000 \
             -e DISPUTEDESK_API_URL=http://localhost:8000 -e DISPUTEDESK_AGENT_TOKEN=ci-token \
-            -e AGENT_INBOUND_TOKEN=ci-inbound-secret-0123456789 disputedesk:ci \
-            uvicorn dispute_agent.service:app_factory --factory --host 0.0.0.0 --port 8000
+            -e AGENT_INBOUND_TOKEN=ci-inbound-secret-0123456789 -e SERVICE=agent -e PORT=8000 disputedesk:ci
           for i in $(seq 1 30); do curl -sf localhost:8001/health && break; sleep 1; done
           curl -sf localhost:8001/health
       - if: failure()

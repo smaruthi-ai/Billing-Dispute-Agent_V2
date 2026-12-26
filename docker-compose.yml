@@ -30,9 +30,9 @@ services:
   agent:
     profiles: ["app"]
     build: .
-    command: ["uvicorn", "dispute_agent.service:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8000"]
     depends_on: [api]
     environment:
+      SERVICE: agent
       DISPUTEDESK_API_URL: http://api:8000
       DISPUTEDESK_AGENT_TOKEN: ${DISPUTEDESK_AGENT_TOKEN:?set DISPUTEDESK_AGENT_TOKEN in .env (the agent-svc token)}
       AGENT_INBOUND_TOKEN: ${AGENT_INBOUND_TOKEN:?set AGENT_INBOUND_TOKEN in .env (any 16+ character secret)}
