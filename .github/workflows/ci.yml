@@ -56,3 +56,27 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t disputedesk:ci .
+      - name: API image starts and answers /health
+        run: |
+          docker run -d --name api -p 8000:8000 \
+            -e DATABASE_URL=sqlite:////tmp/ci.db \
+            -e 'DISPUTEDESK_TOKENS={"ci-token":{"id":"agent-svc","kind":"agent","role":"agent"}}' disputedesk:ci
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          curl -sf localhost:8000/health
+      - name: Agent image starts and answers /health
+        run: |
+          docker run -d --name agent -p 8001:8000 \
+            -e DISPUTEDESK_API_URL=http://localhost:8000 -e DISPUTEDESK_AGENT_TOKEN=ci-token \
+            -e AGENT_INBOUND_TOKEN=ci-inbound-secret-0123456789 disputedesk:ci \
+            uvicorn dispute_agent.service:app_factory --factory --host 0.0.0.0 --port 8000
+          for i in $(seq 1 30); do curl -sf localhost:8001/health && break; sleep 1; done
+          curl -sf localhost:8001/health
+      - if: failure()
+        run: docker logs api; docker logs agent
