@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Draft v0.7 for review |
+| **Status** | Draft v0.8 for review |
 | **Date** | 2026-12-20 |
 | **Owner** | Sujith Maruthingal |
 | **Audience** | Product, Engineering, Compliance, Finance, Operations |
@@ -395,7 +395,7 @@ Salesforce is not used. Every dispute is a case in **DisputeDesk**, a custom cas
 | Dispute Evidence (child of Case) | What the agent gathered | Evidence Type (bill, read, payment, tariff), Source System, Period, Reference, Summary |
 | Case Note | A plain-English note from the agent or a person at each step | Author, Time, Text |
 | Audit Entry | Append-only, hash-chained record of every change | Time, Case, Actor, Action, Detail, Previous Hash, Hash |
-| User and Role | People who work cases | Name, Role (Advisor, Team Leader, Complaints Specialist, Vulnerable Customer Team), Approval Limit |
+| User and Role | People who work cases | Name, Role (Advisor, Team Leader, Manager, Complaints Specialist, Vulnerable Customer Team), Approval Limit (advisor tier 1, team leader tier 2, manager tier 3) |
 
 ### Case status lifecycle
 
@@ -417,7 +417,7 @@ Any stage can move to **Handed Off**, with a queue assigned and a summary added.
 | One case from any channel | Intake endpoints for email, web and in-app chat, and call transcripts, all creating the same Case | FR-01 |
 | Complaint clock | A scheduled job computes days since Complaint Start Date; week-6 warning and 8-week breach raise alerts and flag the case | FR-03 |
 | Hand-offs | Queues: Vulnerable Customers, Complaints Specialists, Team Leader Approvals | FR-04 |
-| Approval tiers | Approval engine in the application: tier set from the proposal using the configured limits; tier 3 needs a team leader | FR-10 |
+| Approval tiers | Approval engine in the application: tier set from the proposal using the configured limits; tier 2 needs a team leader and tier 3 a manager | FR-10 |
 | Approval tied to the proposal | The server recalculates the SHA-256 hash of the canonical proposal on every change and recalls any approval that no longer matches | FR-10 |
 | Reviewer screen | Case page showing evidence, calculation, cited policy, proposal, draft message and the approve, do-not-approve and hand-off buttons | FR-14 |
 | Audit | Append-only, hash-chained Audit Entry table, alongside the external immutable log | FR-15 |
@@ -450,7 +450,7 @@ The prototype shows the intended screens and rules with synthetic data. Use the 
 - Editing a proposal changes its hash and recalls the approval.
 - Approvals queue, dashboard and a hash-chained audit log.
 
-It runs entirely in the browser and keeps its data in local browser storage. It is a design aid, not the application. Back-billing reductions and refunds have no tier-2 band: up to their limit they are tier 1, above it tier 3 (as in the LLD configuration). Rejections are always tier 2 or higher.
+It runs entirely in the browser and keeps its data in local browser storage. It is a design aid, not the application. Back-billing reductions have no tier-2 band: up to the limit they are tier 1, above it tier 3 (manager). Refunds over the tier-1 limit are tier 2 (team leader) with no upper cap. Rejections are always tier 2 or higher.
 
 ### Build steps
 

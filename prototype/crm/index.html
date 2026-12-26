@@ -56,8 +56,9 @@ label{display:block;margin:10px 0 3px;font-size:12.5px;color:var(--mute)} input,
   <h1>DisputeDesk</h1><span style="opacity:.7">Billing Dispute CRM</span><span class="sp"></span>
   <label style="margin:0;color:#cfe0f1">Signed in as</label>
   <select id="role" title="Switch role to see what each person can do">
-    <option value="advisor">Advisor – Priya (tier 1–2)</option>
-    <option value="lead">Team leader – Marcus (tier 1–3)</option>
+    <option value="advisor">Advisor – Priya (approves tier 1)</option>
+    <option value="lead">Team leader – Marcus (tier 1–2)</option>
+    <option value="manager">Manager – Elena (tier 1–3)</option>
     <option value="specialist">Complaints specialist – Aisha</option>
     <option value="vulnerable">Vulnerable-customer team – Tom</option>
   </select>
@@ -88,8 +89,9 @@ label{display:block;margin:10px 0 3px;font-size:12.5px;color:var(--mute)} input,
 
 <script>
 const STAGES=["New","Verified","Evidence Gathered","Proposed","Awaiting Approval","Approved","Customer Notified","Resolved"];
-const QUEUES=["Vulnerable Customers","Complaints Specialists","Team Leader Approvals"];
-const ROLES={advisor:{n:"Priya",maxTier:2},lead:{n:"Marcus",maxTier:3},specialist:{n:"Aisha",maxTier:2},vulnerable:{n:"Tom",maxTier:2}};
+const QUEUES=["Vulnerable Customers","Complaints Specialists","Team Leader Approvals","Manager Approvals"];
+const ROLES={advisor:{n:"Priya",maxTier:1},lead:{n:"Marcus",maxTier:2},manager:{n:"Elena",maxTier:3},specialist:{n:"Aisha",maxTier:1},vulnerable:{n:"Tom",maxTier:1}};
+const NEEDS=t=>t>=3?"a manager":t===2?"a team leader":"an advisor";
 const SLA=56, WARN=42;
 const $=s=>document.querySelector(s);
 let S, view={page:"queue",filter:"all",id:null,tab:"overview"};
@@ -102,7 +104,7 @@ function tierOf(p){
   if(p.action==="Bill adjustment") return a<=100?1:a<=1000?2:3;
   if(p.action==="Goodwill") return a<=30?1:a<=150?2:3;
   if(p.action==="Back-billing") return a<=500?1:3;   // no tier-2 band (LLD config)
-  if(p.action==="Refund") return a<=250?1:3;          // no tier-2 band (LLD config)
+  if(p.action==="Refund") return a<=250?1:2;          // over the limit: team leader, no upper cap (PRD)
   return 3;
 }
 const pence=n=>Math.round(n*100);
@@ -176,7 +178,7 @@ async function agentStep(c){
   }else if(c.status==="Proposed"){
     const t=tierOf(c.proposal);
     if(t===1&&c.proposal.action!=="Reject dispute"){c.proposal.approval="auto";c.status="Approved";note(c,"Agent",`Tier 1: within the agent's own limit (${gbp(c.proposal.amount)}), customer-favourable and reversible. Applied without approval. A person still signs off the final response.`);}
-    else{c.proposal.approval="pending";c.status="Awaiting Approval";note(c,"Agent",`Tier ${t}: submitted for approval to ${t===3?"Team Leader Approvals":"an advisor or team leader"}. Bound to proposal hash ${c.proposal.hash.slice(0,12)}.`);}
+    else{c.proposal.approval="pending";c.status="Awaiting Approval";note(c,"Agent",`Tier ${t}: submitted for approval to ${t===3?"Manager Approvals":"Team Leader Approvals"}. Bound to proposal hash ${c.proposal.hash.slice(0,12)}.`);}
   }
   await log(c,"Agent","status",c.status);render();
 }
@@ -188,7 +190,7 @@ async function handoff(c,queue,reason,actor){
 /* ---------- person actions ---------- */
 async function approve(c){
   const t=tierOf(c.proposal),r=role();
-  if(t>r.maxTier) return toast(`Tier ${t} needs a team leader.`);
+  if(t>r.maxTier) return toast(`Tier ${t} needs ${NEEDS(t)}.`);
   const now=await sha(canon(c.proposal));
   if(now!==c.proposal.hash){return toast("Hash mismatch: proposal changed since submission. Approval refused.");}
   c.proposal.approval="approved";c.proposal.approvedBy=r.n;c.status="Approved";
@@ -245,7 +247,7 @@ function renderQueue(){
 function renderApprovals(){
   const rows=S.cases.filter(c=>c.status==="Awaiting Approval");
   return `<h2>Approvals</h2><div class="card"><table><tr><th>Case</th><th>Customer</th><th>Proposal</th><th>Tier</th><th>Needs</th><th></th></tr>
-  ${rows.map(c=>{const t=tierOf(c.proposal);return `<tr><td class="mono">DC-${String(c.id).padStart(4,"0")}</td><td>${c.customer}</td><td>${c.proposal.action} ${gbp(c.proposal.amount)}</td><td><span class="chip t${t}">Tier ${t}</span></td><td>${t===3?"Team leader":"Advisor or team leader"}</td><td><button class="b" onclick="go('case',undefined,${c.id})">Review</button></td></tr>`}).join("")||`<tr><td colspan=6 class="note">Nothing waiting.</td></tr>`}</table></div>`;
+  ${rows.map(c=>{const t=tierOf(c.proposal);return `<tr><td class="mono">DC-${String(c.id).padStart(4,"0")}</td><td>${c.customer}</td><td>${c.proposal.action} ${gbp(c.proposal.amount)}</td><td><span class="chip t${t}">Tier ${t}</span></td><td>${NEEDS(t)[0].toUpperCase()+NEEDS(t).slice(1)}</td><td><button class="b" onclick="go('case',undefined,${c.id})">Review</button></td></tr>`}).join("")||`<tr><td colspan=6 class="note">Nothing waiting.</td></tr>`}</table></div>`;
 }
 function renderAudit(){
   return `<h2>Audit log</h2><p class="note">Append-only and hash-chained: each entry’s hash includes the previous one. In production this also streams to the external immutable store.</p><div class="card"><table><tr><th>Time</th><th>Case</th><th>Actor</th><th>Action</th><th>Detail</th><th>Hash</th></tr>
@@ -259,7 +261,7 @@ function renderCase(){
   let act="";
   const agentDone=["Handed Off","Resolved","Customer Notified","Approved","Awaiting Approval"].includes(c.status);
   act+=`<button class="b" ${agentDone?"disabled":""} onclick="agentStep(S.cases.find(x=>x.id===${c.id}))">▶ Run next agent step</button>`;
-  if(c.status==="Awaiting Approval"){const ok=t<=r.maxTier;act+=`<button class="b g" ${ok?"":"disabled"} title="${ok?"":"Needs a team leader"}" onclick="approve(S.cases.find(x=>x.id===${c.id}))">Approve</button><button class="b d" onclick="askReason('Do not approve',v=>reject(S.cases.find(x=>x.id===${c.id}),v))">Do not approve</button>`;}
+  if(c.status==="Awaiting Approval"){const ok=t<=r.maxTier;act+=`<button class="b g" ${ok?"":"disabled"} title="${ok?"":"Needs "+NEEDS(t)}" onclick="approve(S.cases.find(x=>x.id===${c.id}))">Approve</button><button class="b d" onclick="askReason('Do not approve',v=>reject(S.cases.find(x=>x.id===${c.id}),v))">Do not approve</button>`;}
   if(c.status==="Approved")act+=`<button class="b p" onclick="sendFinal(S.cases.find(x=>x.id===${c.id}))">Review draft &amp; send final response</button>`;
   if(c.status==="Customer Notified")act+=`<button class="b p" onclick="resolve(S.cases.find(x=>x.id===${c.id}))">Mark resolved</button>`;
   if(p&&["Proposed","Awaiting Approval","Approved"].includes(c.status))act+=`<button class="b" onclick="$('#eAmt').value=${p.amount};dlgEdit.showModal()">Edit proposal</button>`;
@@ -273,7 +275,7 @@ function renderCase(){
   if(view.tab==="calculation")body=p?`<div class="card"><h3>Recalculation <span class="mono">${p.calc_ref}</span></h3><p class="note">From the deterministic calculation service, in whole pence. The model never does the arithmetic.</p><table><tr><th>Line</th><th>Amount</th></tr>
    <tr><td>Billed for period (estimated read)</td><td>${gbp(c.disputed*3+212)}</td></tr><tr><td>Recalculated on smart read</td><td>${gbp(c.disputed*3+212-p.amount)}</td></tr><tr><td><b>Difference in the customer's favour</b></td><td><b>${gbp(p.amount)}</b></td></tr></table>
    <p class="note">Rules cited: ${p.policy.map(x=>`<span class="mono">${x}</span>`).join(", ")}. Back-billing check: no charges older than 12 months.</p></div>`:`<div class="card note">No calculation yet. Run the agent steps.</div>`;
-  if(view.tab==="proposal")body=p?`<div class="card"><h3>Proposal</h3><div class="kv"><b>Action</b><span>${p.action}</span><b>Amount</b><span>${gbp(p.amount)}</span><b>Approval tier</b><span><span class="chip t${t}">Tier ${t}</span> ${t===1?"agent may apply alone":t===2?"advisor or team leader":"team leader"}</span><b>Verifier</b><span>${p.verifier}</span><b>Approval</b><span>${p.approval||"not submitted"}${p.approvedBy?" by "+p.approvedBy:""}</span><b>Proposal hash</b><span class="mono">${p.hash}</span></div>
+  if(view.tab==="proposal")body=p?`<div class="card"><h3>Proposal</h3><div class="kv"><b>Action</b><span>${p.action}</span><b>Amount</b><span>${gbp(p.amount)}</span><b>Approval tier</b><span><span class="chip t${t}">Tier ${t}</span> ${t===1?"agent may apply alone when auto-action is on; otherwise an advisor approves":t===2?"team leader approves":"manager approves"}</span><b>Verifier</b><span>${p.verifier}</span><b>Approval</b><span>${p.approval||"not submitted"}${p.approvedBy?" by "+p.approvedBy:""}</span><b>Proposal hash</b><span class="mono">${p.hash}</span></div>
    <p class="note">Approval is bound to this hash (SHA-256 of the canonical proposal). Edit the amount and the approval is recalled.</p></div>`:`<div class="card note">No proposal yet.</div>`;
   if(view.tab==="feed")body=`<div class="card"><div class="feed">${[...c.feed].sort((a,b)=>b.t-a.t).map(f=>`<div class="it ${f.person?"person":""}"><b>${f.who}</b> <small>${new Date(f.t).toLocaleString("en-GB")}</small><div>${f.msg}</div></div>`).join("")}</div></div>`;
   return `<p><a style="cursor:pointer;color:var(--brand)" onclick="go('queue')">← Cases</a></p><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><h2>DC-${String(c.id).padStart(4,"0")} · ${c.customer} ${chips(c)}</h2></div>${stepper}

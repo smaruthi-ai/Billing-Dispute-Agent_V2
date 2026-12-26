@@ -47,4 +47,4 @@ Without uv: `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]" && .venv
 
 The reviewer screen in `web/` is plain TypeScript built with Vite (no UI framework); see `web/README.md`. Its `package-lock.json` pins the npm packages.
 
-Approval limits are in `config/limits.yaml` (PRD starting values, pending Finance and Compliance sign-off). `agent/` and `crm/` are placeholders for the next build steps; `web/` holds an empty Vite and TypeScript project.
+Approval limits are in `config/limits.yaml` (PRD starting values, pending Finance and Compliance sign-off). The DisputeDesk API is in `src/disputedesk` (see `crm/README.md` to run it). `agent/` is a placeholder for Step 3; `web/` holds an empty Vite and TypeScript project.

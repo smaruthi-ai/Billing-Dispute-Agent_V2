@@ -37,7 +37,7 @@ class AuditEvent:
     chain_hash: str
 
 
-def _hashes(prev_hash: str, event_id: str, ts: str, case_id: str, actor_type: str,
+def compute_hashes(prev_hash: str, event_id: str, ts: str, case_id: str, actor_type: str,
             actor_id: str, event_type: str, payload: dict) -> tuple[str, str]:
     payload_hash = sha256_hex(canonical_json(payload))
     meta_hash = sha256_hex(canonical_json({
@@ -53,6 +53,13 @@ class AuditLog:
     def __init__(self) -> None:
         self._events: list[AuditEvent] = []
 
+    @classmethod
+    def from_events(cls, events: list[AuditEvent]) -> "AuditLog":
+        """Wrap events loaded from storage so verify() can check them."""
+        log = cls()
+        log._events = list(events)
+        return log
+
     def append(self, case_id: str, actor_type: str, actor_id: str, event_type: str,
                payload: dict, *, ts: str | None = None, event_id: str | None = None) -> AuditEvent:
         if actor_type not in ACTOR_TYPES:
@@ -62,7 +69,7 @@ class AuditLog:
         prev = self.last_hash(case_id)
         eid = event_id or str(uuid.uuid4())
         when = ts or datetime.now(timezone.utc).isoformat()
-        payload_hash, chain_hash = _hashes(prev, eid, when, case_id, actor_type, actor_id, event_type, payload)
+        payload_hash, chain_hash = compute_hashes(prev, eid, when, case_id, actor_type, actor_id, event_type, payload)
         ev = AuditEvent(eid, when, case_id, actor_type, actor_id, event_type, payload, payload_hash, prev, chain_hash)
         self._events.append(ev)
         return ev
@@ -85,7 +92,7 @@ class AuditLog:
             for i, e in enumerate(self.events(cid)):
                 if e.prev_hash != prev:
                     problems.append(f"{cid}[{i}]: prev_hash does not match the previous event")
-                payload_hash, chain_hash = _hashes(
+                payload_hash, chain_hash = compute_hashes(
                     e.prev_hash, e.event_id, e.ts, e.case_id, e.actor_type, e.actor_id, e.event_type, e.payload)
                 if payload_hash != e.payload_hash:
                     problems.append(f"{cid}[{i}]: payload was changed")

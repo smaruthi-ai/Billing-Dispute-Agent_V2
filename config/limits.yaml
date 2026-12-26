@@ -1,9 +1,12 @@
-# Approval limits in pence. Starting values from the PRD; to be signed off by Finance and Compliance.
-# null = no band (anything above tier1 goes to tier 3 / exception).
+# Approval limits in pence. Starting values from the PRD (section 6); Finance and Compliance to sign off.
+# tier1 = the agent may act alone up to this amount. tier2 = a team leader approves up to this amount.
+# tier2 null = no tier-2 band (over tier1 goes to a manager). tier2 "unlimited" = a team leader approves any amount over tier1.
 limits:
   bill_adjustment:        { tier1: 10000, tier2: 100000 }
   back_billing_reduction: { tier1: 50000, tier2: null }
   goodwill_credit:        { tier1: 3000,  tier2: 15000 }
-  refund:                 { tier1: 25000, tier2: null }
+  refund:                 { tier1: 25000, tier2: unlimited }
 always_person: [reject_dispute, final_response]
 back_billing: { limit_months: 12 }
+# Off in shadow and assist: a person approves everything, including tier 1.
+auto_action: { enabled: false, dispute_types: [] }

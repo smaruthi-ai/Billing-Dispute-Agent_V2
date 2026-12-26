@@ -15,7 +15,8 @@ def test_config_loads_prd_values(cfg):
     assert cfg.limits["bill_adjustment"] == Band(10000, 100000)
     assert cfg.limits["goodwill_credit"] == Band(3000, 15000)
     assert cfg.limits["back_billing_reduction"] == Band(50000, None)
-    assert cfg.limits["refund"] == Band(25000, None)
+    assert cfg.limits["refund"] == Band(25000, None, True)
+    assert cfg.auto_action_enabled is False
     assert cfg.always_person == {"reject_dispute", "final_response"}
 
 
@@ -33,7 +34,8 @@ BOUNDARIES = [
     (Action.BACK_BILLING_REDUCTION, 50000, Tier.ONE),
     (Action.BACK_BILLING_REDUCTION, 50001, Tier.THREE),   # no tier-2 band
     (Action.REFUND, 25000, Tier.ONE),
-    (Action.REFUND, 25001, Tier.THREE),                   # no tier-2 band
+    (Action.REFUND, 25001, Tier.TWO),                     # team leader, no upper cap
+    (Action.REFUND, 10**9, Tier.TWO),
 ]
 
 

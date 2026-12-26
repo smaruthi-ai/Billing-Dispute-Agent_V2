@@ -25,8 +25,8 @@ class Direction(str, Enum):
 
 class Tier(IntEnum):
     ONE = 1  # the agent may act alone
-    TWO = 2  # advisor or team leader approves
-    THREE = 3  # team leader (or manager) approves
+    TWO = 2  # team leader approves
+    THREE = 3  # manager approves
     PERSON_ONLY = 4  # never the agent: a person acts (final response)
 
 
@@ -62,6 +62,6 @@ def determine_tier(
     total = case_history.get(action, 0) + amount_pence
     if total <= band.tier1:
         return Tier.ONE
-    if band.tier2 is not None and total <= band.tier2:
+    if band.tier2_unlimited or (band.tier2 is not None and total <= band.tier2):
         return Tier.TWO
     return Tier.THREE
