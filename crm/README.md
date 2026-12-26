@@ -20,3 +20,25 @@ uv run uvicorn disputedesk.main:app_factory --factory --reload
 uv run pytest tests/api                           # in-memory SQLite, fast
 TEST_DATABASE_URL=postgresql+psycopg://... uv run pytest tests/api   # against a real PostgreSQL
 ```
+
+## Database migrations
+
+Tables on PostgreSQL are built by Alembic, not at start-up (SQLite for local tests still builds itself).
+
+```bash
+set -a; source .env; set +a
+uv run alembic upgrade head                       # create or update the tables and the audit-log triggers
+uv run alembic revision --autogenerate -m "what changed"   # after editing src/disputedesk/db.py; review the file it writes
+uv run alembic check                              # fails if the models and the migrations disagree
+```
+
+## Deploy to Render
+
+`render.yaml` is a blueprint for the API and a PostgreSQL database in Frankfurt. You do these steps in your own Render account:
+
+1. In Render: **New → Blueprint**, connect the `Billing-Dispute-Agent_V2` repository, and apply `render.yaml`.
+2. When asked for `DISPUTEDESK_TOKENS`, run `python3 scripts/make_dev_tokens.py` and paste the JSON value it prints. Keep the per-user tokens it prints somewhere private; they are not stored anywhere else.
+3. Wait for the deploy; the pre-deploy step runs `alembic upgrade head`. Then open `https://<service>.onrender.com/health`.
+4. Use synthetic data only until UK/EU data handling is confirmed with Render and Anthropic.
+
+The free plan sleeps when idle and the free database expires after 30 days; both are fine for a demo.

@@ -22,7 +22,10 @@ def create_app(database_url: str | None = None, tokens: dict[str, Principal] | N
                cfg: Config | None = None, today=date.today) -> FastAPI:
     app = FastAPI(title="DisputeDesk API", version="0.1.0")
     engine = make_engine(database_url or os.environ.get("DATABASE_URL", "sqlite:///./disputedesk.db"))
-    init_db(engine)
+    # Local SQLite builds its own tables. Any other database must already be migrated
+    # (`alembic upgrade head`) unless DISPUTEDESK_INIT_DB=1 is set for a throwaway database.
+    if engine.dialect.name == "sqlite" or os.environ.get("DISPUTEDESK_INIT_DB") == "1":
+        init_db(engine)
     app.state.engine = engine
     app.state.sessionmaker = make_sessionmaker(engine)
     app.state.tokens = tokens if tokens is not None else load_tokens()

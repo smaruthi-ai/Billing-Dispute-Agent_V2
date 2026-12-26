@@ -1,0 +1,29 @@
+# Render blueprint for the DisputeDesk API and its database (Step 2).
+# The agent (Step 3) and the reviewer screen (web/) are added when they have something to deploy.
+# Secrets are never written here: values marked `sync: false` are entered in the Render dashboard.
+databases:
+  - name: disputedesk-db
+    region: frankfurt
+    plan: free            # the free database expires after 30 days; use a paid plan for anything longer
+    databaseName: disputedesk
+    user: disputedesk
+
+services:
+  - type: web
+    name: disputedesk-api
+    runtime: python
+    region: frankfurt
+    plan: free
+    buildCommand: pip install -e .     # editable: the rules file config/limits.yaml is read from the repo checkout
+    preDeployCommand: alembic upgrade head       # builds or updates the tables; not run at start-up
+    startCommand: uvicorn disputedesk.main:app_factory --factory --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        fromDatabase:
+          name: disputedesk-db
+          property: connectionString
+      - key: DISPUTEDESK_TOKENS
+        sync: false       # JSON from scripts/make_dev_tokens.py; paste in the dashboard, never commit

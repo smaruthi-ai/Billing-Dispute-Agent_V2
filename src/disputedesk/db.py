@@ -142,7 +142,16 @@ _TRIGGERS = {
 }
 
 
+def normalise_url(url: str) -> str:
+    """Render and other hosts hand out postgres:// or postgresql:// URLs; use the psycopg 3 driver."""
+    for prefix in ("postgres://", "postgresql://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url
+
+
 def make_engine(url: str) -> Engine:
+    url = normalise_url(url)
     kwargs = {}
     if url.startswith("sqlite"):
         from sqlalchemy.pool import StaticPool
@@ -152,11 +161,16 @@ def make_engine(url: str) -> Engine:
     return create_engine(url, **kwargs)
 
 
+def audit_trigger_sql(dialect: str) -> list[str]:
+    return list(_TRIGGERS.get(dialect, []))
+
+
 def init_db(engine: Engine) -> None:
-    """Create tables and the audit triggers. Alembic migrations replace this before deployment."""
+    """Create tables and the audit triggers directly. For local SQLite and tests only:
+    PostgreSQL environments are built by `alembic upgrade head`."""
     Base.metadata.create_all(engine)
     with engine.begin() as conn:
-        for stmt in _TRIGGERS.get(engine.dialect.name, []):
+        for stmt in audit_trigger_sql(engine.dialect.name):
             conn.execute(text(stmt))
 
 
